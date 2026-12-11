@@ -12,7 +12,7 @@ const logoData = fs.readFileSync(LOGO_PATH);
 
 function shot(name, width, caption) {
   const data = fs.readFileSync(`${SHOTS_DIR}/${name}`);
-  const ratios = { "login.png": 986 / 1923, "overview.png": 982 / 1919, "agents.png": 725 / 1923, "events.png": 988 / 1923, "fim.png": 736 / 1923, "sca.png": 949 / 1923, "telegram_alert.png": 931 / 636, "telegram_sshd_alert.png": 917 / 556, "sca_windows.png": 995 / 1923, "telegram_bot_buttons.png": 850 / 652 };
+  const ratios = { "login.png": 986 / 1923, "overview.png": 982 / 1919, "agents.png": 725 / 1923, "events.png": 988 / 1923, "fim.png": 736 / 1923, "sca.png": 949 / 1923, "telegram_alert.png": 931 / 636, "telegram_sshd_alert.png": 917 / 556, "sca_windows.png": 995 / 1923, "telegram_bot_buttons.png": 850 / 652, "virtualbox_manager.png": 860 / 1200 };
   const height = Math.round(width * ratios[name]);
   return [
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 40 }, children: [new ImageRun({ type: "png", data, transformation: { width, height } })] }),
@@ -209,6 +209,8 @@ function buildManualTecnico() {
           bullet("Imágenes Linux (Debian/Ubuntu) para los agentes CLIENTE2-LINUX-WEB y CLIENTE3-LINUX-ENDPOINT."),
           bullet("Windows Server con rol IIS y SQL Server instalado para el agente Windows."),
           bullet("Red host-only de VirtualBox configurada como 172.30.105.0/24, sin adaptador puente hacia Internet."),
+          ...shot("virtualbox_manager.png", 480, "Figura 1. VirtualBox Administrador mostrando las máquinas reales del laboratorio en ejecución: ATACANTE-POC, SIEM-WAZUH-POC, CLIENTE2-LINUX-WEB, CLIENTE3-LINUX-ENDPOINT e IIS (agente Windows)."),
+          nota("El panel derecho muestra el detalle real de una de las VM: Windows Server 2019 (64-bit), 3584 MB de RAM, 2 vCPU, disco de 40 GB y dos adaptadores de red (NAT para salida a Internet durante la instalación, host-only para la red del laboratorio)."),
 
           h1(2, "Despliegue del servidor SIEM"),
           p("Crear la VM SIEM-WAZUH-POC con al menos 6 GB de RAM y 4 vCPU, y habilitar el reloj de hardware HPET antes del primer arranque:"),
@@ -219,20 +221,34 @@ function buildManualTecnico() {
           bullet("Añade quiet a GRUB_CMDLINE_LINUX_DEFAULT."),
           bullet("Elimina la consola serie lenta (console=ttyS0,115200 earlyprintk=ttyS0,115200) de GRUB_CMDLINE_LINUX, dejando únicamente console=tty0 consoleblank=0."),
           p("Después de aplicarlo, ejecutar update-grub y reiniciar la VM. Verificar que los servicios principales están activos:"),
-          ...codeBlock(["systemctl is-active wazuh-manager wazuh-indexer wazuh-dashboard sshd"]),
-          p("Los cuatro deben responder active. Si wazuh-indexer tarda en estabilizarse o el arranque muestra mensajes rcu_preempt self-detected stall, revisar que los tres cambios anteriores se aplicaron correctamente (ver diagnóstico completo en el Anexo A del informe)."),
+          ...codeBlock(["systemctl is-active wazuh-manager wazuh-indexer wazuh-dashboard sshd wazuh-telegram-bot"]),
+          p("Salida real verificada sobre SIEM-WAZUH-POC (172.30.105.150) al momento de este manual:"),
+          ...codeBlock(["active", "active", "active", "active", "active"]),
+          p("Los cinco deben responder active (el quinto, wazuh-telegram-bot, corresponde al bot interactivo descrito en la sección 6). Si wazuh-indexer tarda en estabilizarse o el arranque muestra mensajes rcu_preempt self-detected stall, revisar que los tres cambios anteriores se aplicaron correctamente (ver diagnóstico completo en el Anexo A del informe)."),
 
           h1(3, "Registro de agentes"),
           bullet("En el manager, generar la clave de cada agente con /var/ossec/bin/manage_agents (modo interactivo) o mediante la API REST de Wazuh."),
           bullet("En cada agente (Linux/Windows): instalar el paquete wazuh-agent correspondiente, configurar <address>172.30.105.150</address> en ossec.conf, importar la clave e iniciar el servicio."),
           p("Verificar en el manager que los tres agentes figuran activos:"),
           ...codeBlock(["/var/ossec/bin/agent_control -l"]),
-          nota("Un agente en estado \u201CNever connected\u201D o \u201CDisconnected\u201D indica un problema de red (confirmar la red host-only) o de clave (regenerarla y reimportarla)."),
+          p("Salida real:"),
+          ...codeBlock([
+            "Wazuh agent_control. List of available agents:",
+            "   ID: 000, Name: siem (server), IP: 127.0.0.1, Active/Local",
+            "   ID: 001, Name: cliente2-linux-web, IP: any, Active",
+            "   ID: 002, Name: cliente3-linux-endpoint, IP: any, Active",
+            "   ID: 003, Name: cliente1-win-iis, IP: any, Active",
+          ]),
+          ...shot("agents.png", 580, "Figura 2. M\u00F3dulo Endpoints del dashboard confirmando los agentes registrados (captura tomada mientras el agente Windows estaba temporalmente desconectado por un reinicio de la VM; el estado Active de los tres agentes se confirma arriba con agent_control -l)."),
+          nota("Un agente en estado \u201CNever connected\u201D o \u201CDisconnected\u201D indica un problema de red (confirmar la red host-only) o de clave (regenerarla y reimportarla). En este laboratorio, el agente Windows pas\u00F3 por ambos estados durante las pruebas: se desconect\u00F3 al reiniciar la VM y volvi\u00F3 a Active al completar el arranque, sin necesidad de reconfigurar nada \u2014 confirmando que el registro de la clave y la direcci\u00F3n del manager sobreviven a un apagado/encendido de la VM."),
 
           h1(4, "Configuración de FIM y SCA"),
           p("Aplicar el bloque <syscheck> de implementacion/configuraciones/ossec_fim_sca_ejemplo.conf en cada agente, ajustando los directorios monitoreados según la plataforma (/etc, /var/www en Linux; C:\\inetpub\\wwwroot en Windows), y activar whodata=\"yes\" en los directorios críticos."),
           p("En el agente Windows, añadir además el bloque <sca> del mismo archivo de ejemplo, replicando el intervalo de escaneo (12h) y scan_on_start=\"yes\" que ya traen por defecto los agentes Linux. Este es el cambio concreto que cierra la brecha de paridad descrita en el requerimiento RF5 del proyecto."),
           p("Reiniciar el agente tras cualquier cambio de configuración para que tome efecto."),
+          ...shot("sca.png", 580, "Figura 3. Resultado real de SCA en cliente2-linux-web: benchmark CIS Debian Linux 13, score 45%."),
+          ...shot("sca_windows.png", 580, "Figura 4. Resultado real de SCA en cliente1-win-iis tras habilitar el bloque <sca>: benchmark CIS Microsoft Windows Server 2019, score 21%. El mismo formato de reporte (Passed/Failed/Not applicable/Score) confirma la paridad funcional entre ambas plataformas."),
+          nota("El score más bajo en Windows (21% vs. 45%) no indica una falla del despliegue: cliente1-win-iis es una instalación por defecto sin hardening, mientras que los agentes Linux ya habían recibido ajustes en laboratorios previos del curso. Un score bajo frente a un sistema sin endurecer es, precisamente, la evidencia de que el módulo SCA evalúa controles reales."),
 
           h1(5, "Integración con Telegram (canal automático — en producción)"),
           bullet("Crear un bot con @BotFather y obtener el token."),
@@ -248,12 +264,15 @@ function buildManualTecnico() {
           ]),
           nota("El token y el chat_id reales nunca se escriben en el repositorio público; solo existen en el ossec.conf del servidor del laboratorio. El script real desplegado (implementacion/codigo/custom-telegram y custom-telegram.py) no contiene ningún secreto embebido."),
           p("Reiniciar el manager (systemctl restart wazuh-manager) para que la integración quede activa."),
+          ...shot("telegram_alert.png", 420, "Figura 5. Evidencia real del canal automático: cambio en style.css (1045→1077 bytes) detectado por FIM y entregado por Telegram en menos de un minuto."),
 
-          h1(6, "Bot interactivo de Telegram (ampliación — en desarrollo)"),
-          p("implementacion/codigo/telegram_bot_interactivo.py implementa los comandos /estado, /alertas, /fim y /ayuda mediante long polling, como proceso independiente del canal automático. Pendiente antes de llevarlo a producción:"),
-          bullet("Exportar TELEGRAM_BOT_TOKEN como variable de entorno (nunca en el código ni en el repositorio)."),
-          bullet("Desplegarlo como servicio systemd independiente, con reinicio automático (Restart=on-failure)."),
-          bullet("Verificar que una alerta FIM sigue notificándose por el canal automático mientras el bot interactivo está corriendo."),
+          h1(6, "Bot interactivo de Telegram (ampliación — en producción)"),
+          p("implementacion/codigo/telegram_bot_interactivo.py implementa los comandos /estado, /alertas, /fim y /ayuda, además de un teclado de botones inline equivalente, como proceso independiente del canal automático. Se despliega como servicio systemd:"),
+          bullet("Exportar TELEGRAM_BOT_TOKEN en /etc/wazuh-telegram-bot.env (permisos 600, root:root — nunca en el código ni en el repositorio)."),
+          bullet("Unidad systemd wazuh-telegram-bot.service con Restart=on-failure y RestartSec=5, habilitada con systemctl enable --now."),
+          bullet("Se verificó que una alerta FIM sigue notificándose por el canal automático mientras el bot interactivo está corriendo, confirmando que ambos procesos coexisten sin conflicto (RF6)."),
+          ...shot("telegram_bot_buttons.png", 340, "Figura 6. Bot interactivo respondiendo con los botones y el resultado real de /estado."),
+          nota("Hallazgo técnico durante el despliegue: la librería requests de Python mostró una latencia fija de ~10 s por conexión HTTPS hacia api.telegram.org desde esta VM (confirmado comparando contra curl, que no sufre el mismo retraso — causa probable: el intento de conexión IPv6 por 'Happy Eyeballs' antes de recurrir a IPv4 en esta red host-only sin salida IPv6). Se resolvió usando short polling (parámetro timeout=0 de la API de Telegram, con sleep(2) entre iteraciones) en lugar de long polling de 30 s, y ampliando a 20 s los timeouts de las llamadas HTTP del bot."),
 
           h1(7, "Verificación de red"),
           ...codeBlock([
@@ -261,6 +280,12 @@ function buildManualTecnico() {
             "agent_control -l      # confirmar los 3 agentes en estado Active",
             "curl -k https://172.30.105.150/   # confirmar que el dashboard responde",
           ]),
+          p("Salida real de ip -brief a sobre SIEM-WAZUH-POC:"),
+          ...codeBlock([
+            "eth0    UP  172.30.105.150/24 fe80::a00:27ff:feeb:b457/64",
+            "enp0s8  UP  10.0.3.15/24 fe80::a00:27ff:febb:16f2/64",
+          ]),
+          ...shot("login.png", 460, "Figura 7. Dashboard respondiendo en https://172.30.105.150, confirmando que el servicio es alcanzable desde la red del laboratorio."),
 
           h1(8, "Solución de problemas conocidos"),
           h2("8.1 Bloqueos del kernel durante el arranque del indexador"),
