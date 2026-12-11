@@ -19,17 +19,23 @@
 
 ## Integración y automatización
 
+- `custom-telegram` / `custom-telegram.py` — **script real, en producción**,
+  copiado directamente de `/var/ossec/integrations/` en el servidor
+  SIEM-WAZUH-POC. Envía cada alerta con nivel ≥ 7 al chat de Telegram
+  configurado en `ossec.conf` (bloque `<integration><name>custom-telegram`).
+  El wrapper `custom-telegram` (shell) invoca a `custom-telegram.py` con el
+  intérprete Python embebido de Wazuh. El token del bot y el `chat_id` NO
+  están en este script: se inyectan en tiempo de ejecución desde
+  `<hook_url>`/`<options>` en `ossec.conf`, por lo que el script en sí no
+  contiene ningún secreto.
 - `telegram_bot_interactivo.py` — **borrador de diseño, aún no desplegado en
   producción.** Implementa los comandos `/estado`, `/alertas`, `/fim` y
   `/ayuda` mediante *long polling*, ejecutándose como un proceso independiente
-  al envío automático de alertas ya existente (`custom-telegram`), para no
+  al envío automático de alertas (`custom-telegram`, arriba), para no
   interferir con él. Pendiente: desplegarlo en el servidor SIEM y verificar
   en producción que ambos canales (alertas automáticas + comandos) coexisten
   sin conflicto.
 
-La integración de alertas automáticas (`custom-telegram`) ya en producción
-reside en `/var/ossec/integrations/` del servidor SIEM y no se reproduce aquí
-por no haberse exportado una copia exacta durante esta sesión de trabajo.
 Los scripts de despliegue del servidor (remediación de estabilidad, SSH)
 están en `../scripts/`, y los fragmentos de configuración en
 `../configuraciones/`.
