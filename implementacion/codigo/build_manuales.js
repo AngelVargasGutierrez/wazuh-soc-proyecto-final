@@ -12,7 +12,7 @@ const logoData = fs.readFileSync(LOGO_PATH);
 
 function shot(name, width, caption) {
   const data = fs.readFileSync(`${SHOTS_DIR}/${name}`);
-  const ratios = { "login.png": 986 / 1923, "overview.png": 982 / 1919, "agents.png": 725 / 1923, "events.png": 988 / 1923, "fim.png": 736 / 1923, "sca.png": 949 / 1923 };
+  const ratios = { "login.png": 986 / 1923, "overview.png": 982 / 1919, "agents.png": 725 / 1923, "events.png": 988 / 1923, "fim.png": 736 / 1923, "sca.png": 949 / 1923, "telegram_alert.png": 931 / 636 };
   const height = Math.round(width * ratios[name]);
   return [
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 40 }, children: [new ImageRun({ type: "png", data, transformation: { width, height } })] }),
@@ -282,7 +282,9 @@ function buildManualTecnico() {
 // ===========================================================================
 function buildManualUsuario() {
   const idx = [
+    "Mapa de máquinas del laboratorio y acceso por SSH/MobaXterm",
     "Acceso al dashboard", "Consultar el estado de los agentes", "Consultar alertas recientes",
+    "Simulación de ataques web (SQLi/XSS) — resultados reales",
     "Recibir notificaciones automáticas", "Comandos del bot interactivo de Telegram",
     "Qué hacer ante una alerta", "Preguntas frecuentes",
   ];
@@ -295,9 +297,27 @@ function buildManualUsuario() {
         properties: { page: PAGE }, ...headerFooter(),
         children: [
           ...indexPage("ÍNDICE", idx),
-          p("Este manual está dirigido al equipo del proyecto y a cualquier usuario que necesite operar el SOC día a día: consultar el estado de los agentes, revisar alertas y entender qué hacer cuando llega una notificación. No requiere conocimiento de la instalación interna del servidor (ver el Manual Técnico de Despliegue para eso). Cada paso incluye una captura real tomada sobre el dashboard del laboratorio (servidor SIEM-WAZUH-POC, 172.30.105.150)."),
+          p("Este manual está dirigido al equipo del proyecto y a cualquier usuario que necesite operar el SOC día a día: conectarse a las máquinas del laboratorio, consultar el estado de los agentes, revisar alertas, simular un ataque de prueba y entender qué hacer cuando llega una notificación. No requiere conocimiento de la instalación interna del servidor (ver el Manual Técnico de Despliegue para eso). Cada paso incluye una captura real tomada sobre el propio laboratorio (dashboard, terminal o Telegram)."),
 
-          h1(1, "Acceso al dashboard"),
+          h1(1, "Mapa de máquinas del laboratorio y acceso por SSH/MobaXterm"),
+          p("Todas las máquinas viven en la red host-only de VirtualBox 172.30.105.0/24, sin salida a Internet. El equipo se conecta a cada una por SSH usando MobaXterm (Session → SSH → Remote host → usuario → clave del laboratorio); cualquier otro cliente SSH (PuTTY, OpenSSH de línea de comandos) funciona igual, ya que es el mismo protocolo."),
+          table(
+            ["Máquina", "IP", "Rol"],
+            [
+              ["SIEM-WAZUH-POC", "172.30.105.150", "Servidor Wazuh (manager + indexer + dashboard)"],
+              ["ATACANTE-POC", "172.30.105.151", "Estación desde la que el equipo lanza las pruebas de ataque"],
+              ["CLIENTE2-LINUX-WEB", "172.30.105.152", "Agente Linux — aplicación web monitoreada (Apache + PHP + MariaDB)"],
+              ["CLIENTE3-LINUX-ENDPOINT", "172.30.105.153", "Agente Linux — endpoint genérico"],
+              ["CLIENTE1-WIN-IIS", "172.30.105.154", "Agente Windows Server — IIS + SQL Server"],
+            ],
+            [3200, 2000, 3800]
+          ),
+          step("En MobaXterm: botón Session → pestaña SSH → Remote host: la IP de la tabla anterior → Specify username: el usuario del laboratorio → Ok."),
+          step("Al conectar por primera vez a una IP, MobaXterm pregunta si se confía en la huella (fingerprint) del host: aceptar (Yes/Accept), es esperado en un laboratorio cerrado sin verificación previa de certificado."),
+          step("Una vez dentro, los comandos de administración (reinicio de servicios, configuración, lectura de logs) casi siempre requieren sudo; el usuario del laboratorio tiene permisos de sudo configurados."),
+          nota("Por seguridad, la clave real del laboratorio nunca se escribe en los informes ni en el repositorio público — se entrega aparte, fuera de los documentos publicados."),
+
+          h1(2, "Acceso al dashboard"),
           step("Abrir https://172.30.105.150 en el navegador. Al ser un certificado autofirmado, Chrome muestra una advertencia de conexión no segura: hacer clic en “Avanzado” y luego en “Continuar a 172.30.105.150 (no seguro)” — es el comportamiento esperado en este laboratorio cerrado, sin acceso a Internet."),
           ...shot("login.png", 580, "Figura 1. Pantalla de inicio de sesión del dashboard de Wazuh."),
           step("Iniciar sesión con el usuario admin y la clave entregada por el administrador del laboratorio."),
@@ -305,13 +325,13 @@ function buildManualUsuario() {
           ...shot("overview.png", 580, "Figura 2. Vista general (Overview) del dashboard tras iniciar sesión."),
           step("En el menú lateral (icono ≡, esquina superior izquierda) se accede a los módulos: Endpoints (agentes), Threat Hunting (alertas), File Integrity Monitoring (cambios FIM) y Configuration Assessment (SCA)."),
 
-          h1(2, "Consultar el estado de los agentes"),
+          h1(3, "Consultar el estado de los agentes"),
           step("En el menú lateral, abrir Endpoints. La parte superior resume los agentes por estado (Active / Disconnected / Pending / Never connected), por sistema operativo y por grupo."),
           step("Más abajo, la tabla Agents lista cada máquina monitoreada con su ID, nombre, dirección IP, sistema operativo y estado de conexión."),
           ...shot("agents.png", 580, "Figura 3. Módulo Endpoints: los 3 agentes del laboratorio (cliente2-linux-web, cliente3-linux-endpoint y cliente1-win-iis) con su estado."),
           nota("Si un agente aparece como Disconnected, verificar primero que la VM esté encendida y conectada a la red host-only antes de reportarlo como un incidente de seguridad."),
 
-          h1(3, "Consultar alertas recientes"),
+          h1(4, "Consultar alertas recientes"),
           step("En el menú lateral, abrir Threat Hunting → pestaña Events. Se muestra un histograma de alertas por franja horaria y, debajo, el detalle de cada evento con su descripción, nivel de regla (rule.level) e identificador de regla (rule.id)."),
           ...shot("events.png", 580, "Figura 4. Módulo Threat Hunting — Events: alertas registradas en las últimas 24 horas (sesiones SSH, sudo, PAM)."),
           step("Usar el filtro de fecha (“Last 24 hours”, esquina superior derecha) o el campo de búsqueda con sintaxis DQL para acotar por agente, regla o rango de tiempo."),
@@ -320,10 +340,31 @@ function buildManualUsuario() {
           step("Para el detalle de configuración de seguridad evaluada, abrir Configuration Assessment: se lista cada agente, el benchmark CIS aplicado, y el conteo de controles Passed / Failed / Not applicable con el puntaje (Score) resultante."),
           ...shot("sca.png", 580, "Figura 6. Módulo Configuration Assessment (SCA): benchmark CIS Debian Linux 13 en cliente2-linux-web."),
 
-          h1(4, "Recibir notificaciones automáticas"),
-          p("No se requiere ninguna acción manual: toda alerta que supere el nivel 7 llega automáticamente al chat de Telegram del equipo (integración custom-telegram), en paralelo a su registro en el dashboard. Este canal es independiente del bot interactivo: sigue funcionando aunque el bot esté detenido o aún no se haya desplegado."),
+          h1(5, "Simulación de ataques web (SQLi/XSS) — resultados reales"),
+          p("La aplicación monitoreada en CLIENTE2-LINUX-WEB es una lista de tareas en PHP + MariaDB (no un formulario de login): usa sentencias preparadas para todas las operaciones de base de datos y escapa el HTML de salida (htmlspecialchars). Antes de simular los ataques se revisó el código fuente para no describir una vulnerabilidad que no existe realmente en el laboratorio."),
+          step("Desde ATACANTE-POC (o cualquier equipo con acceso a la red del laboratorio), enviar cada payload como parte de la URL, por ejemplo: curl \"http://172.30.105.152/?search=1' UNION SELECT NULL,NULL-- -\"."),
+          step("Revisar el resultado en Threat Hunting → Events, filtrando por el agente cliente2-linux-web y el grupo de reglas attack."),
+          table(
+            ["Caso", "Payload", "Resultado real"],
+            [
+              ["SQLi-01", "id=1' OR '1'='1", "Registrado en el log; sin alerta (no coincidió con ninguna regla)"],
+              ["SQLi-02", "search=1' UNION SELECT NULL,NULL-- -", "Alerta generada — regla 31106 “Web attack”"],
+              ["SQLi-03", "id=1; DROP TABLE usuarios--", "Registrado en el log; sin alerta"],
+              ["XSS-01", "comentario=<script>alert(1)</script>", "Alerta generada — regla 31106 “Web attack”"],
+              ["XSS-02", "titulo=<img src=x onerror=alert(1)> (campo real del formulario)", "Guardado pero neutralizado: se muestra como texto literal, no se ejecuta"],
+              ["XSS-03", "q=\"><svg onload=alert(1)>", "Registrado en el log; sin alerta"],
+            ],
+            [1600, 4200, 3200]
+          ),
+          nota("Hallazgo honesto: de 5 payloads enviados por URL, el ruleset de Wazuh por defecto solo generó alerta para 2 (UNION SELECT y <script>); los otros 3 quedaron en el log pero no dispararon ninguna regla. Independientemente de eso, la propia aplicación resultó segura contra inyección SQL y XSS almacenado gracias a sentencias preparadas y htmlspecialchars — la detección de Wazuh y la codificación segura de la aplicación son defensas distintas y complementarias, no una sustituye a la otra."),
 
-          h1(5, "Comandos del bot interactivo de Telegram"),
+          h1(6, "Recibir notificaciones automáticas"),
+          p("No se requiere ninguna acción manual: toda alerta que supere el nivel 7 llega automáticamente al chat de Telegram del equipo (integración custom-telegram, bot “Yes”), en paralelo a su registro en el dashboard. Este canal es independiente del bot interactivo: sigue funcionando aunque el bot esté detenido o aún no se haya desplegado."),
+          step("Ejemplo real: se modificó /var/www/html/style.css en cliente2-linux-web (agregando una línea, de 1045 a 1077 bytes). En menos de un minuto, Wazuh generó la alerta de nivel 7 (regla 550, “Integrity checksum changed”) y el bot la envió automáticamente al chat de Telegram del equipo."),
+          ...shot("telegram_alert.png", 420, "Figura 7. Chat de Telegram recibiendo alertas automáticas del bot “Yes”: cambio real en style.css (1045→1077 bytes) y cambios detectados en /etc/resolv.conf."),
+          nota("El segundo tipo de alerta mostrado (/etc/resolv.conf) proviene del escaneo periódico de /etc, no del monitoreo en tiempo real; ese archivo puede regenerarse automáticamente por systemd-resolved, por lo que no todo cambio detectado allí es necesariamente una edición manual."),
+
+          h1(7, "Comandos del bot interactivo de Telegram"),
           table(
             ["Comando", "Qué hace"],
             [
@@ -337,13 +378,13 @@ function buildManualUsuario() {
           p(""),
           nota("A la fecha de este manual, el bot interactivo es un borrador aún no desplegado en producción; estos comandos describen el comportamiento previsto una vez completado su despliegue."),
 
-          h1(6, "Qué hacer ante una alerta"),
+          h1(8, "Qué hacer ante una alerta"),
           bullet([bold("Integridad de archivos (FIM): "), run("identificar el usuario/proceso responsable (campo who-data) y verificar si el cambio fue autorizado. Si no lo fue, tratarlo como posible incidente.")]),
           bullet([bold("Ataque web (SQLi / XSS): "), run("revisar el log del servidor web/aplicación en CLIENTE2-LINUX-WEB, confirmar si corresponde a una prueba planificada del equipo o a tráfico no esperado, y documentarlo en ambos casos.")]),
           bullet([bold("SCA (configuración de seguridad): "), run("revisar el control que falló, su justificación, y evaluar si corresponde corregir la configuración del sistema evaluado.")]),
           p("En todos los casos, no cerrar una alerta sin dejar constancia de la acción tomada (autorizada / incidente real / falso positivo), para mantener la trazabilidad del SOC."),
 
-          h1(7, "Preguntas frecuentes"),
+          h1(9, "Preguntas frecuentes"),
           bullet([bold("¿Por qué no me llega la notificación de Telegram si veo la alerta en el dashboard? "), run("Verificar que el nivel de la alerta sea igual o mayor a 7 (umbral configurado en la integración).")]),
           bullet([bold("¿Puedo forzar un nuevo escaneo SCA sin esperar las 12 horas configuradas? "), run("Sí, mediante la API de Wazuh o reiniciando el servicio del agente correspondiente.")]),
           bullet([bold("¿Qué hago si el certificado del dashboard muestra una advertencia? "), run("Es esperado en este laboratorio (certificado autofirmado); aceptar la excepción solo dentro de la red del laboratorio.")]),

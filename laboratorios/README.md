@@ -32,24 +32,16 @@ principal e `index.html`).
 | LAB09 | NOC con Zabbix | [LAB09_NOC_Zabbix.pdf](Angel%20Jose%20Vargas%20Gutierrez/unidad-2/LAB09_NOC_Zabbix.pdf) |
 | LAB10 | Alta disponibilidad | [LAB10_Alta_Disponibilidad.pdf](Angel%20Jose%20Vargas%20Gutierrez/unidad-2/LAB10_Alta_Disponibilidad.pdf) |
 | LAB11 | Firewalls en entornos empresariales (NAT + proxy Squid) | [LAB11_Firewalls_Entornos_Empresariales.pdf](Angel%20Jose%20Vargas%20Gutierrez/unidad-2/LAB11_Firewalls_Entornos_Empresariales.pdf) |
-| LAB12 | Firewall de nueva generación (NGFW, pfSense) | **Pendiente** — pfSense ya instalado y configurado (multi-WAN); informe final en redacción |
+| LAB12 | Firewall de nueva generación (NGFW, pfSense) | [LAB12_NGFW_pfSense.pdf](Angel%20Jose%20Vargas%20Gutierrez/unidad-2/LAB12_NGFW_pfSense.pdf) |
 
 ## Unidad III
 
 | Lab | Tema | Informe |
 |---|---|---|
-| LAB13 | Certificados digitales (Linux y Windows) | **Pendiente** — laboratorio aún no ejecutado |
+| LAB13 | Certificados digitales (Linux) | [LAB13_Certificados_Digitales.pdf](Angel%20Jose%20Vargas%20Gutierrez/unidad-3/LAB13_Certificados_Digitales.pdf) |
 | LAB14 | Práctica de ingeniería inversa (Debian y Kali Linux) | [Debian](Angel%20Jose%20Vargas%20Gutierrez/unidad-3/LAB14_Practica_Ingenieria_Inversa_Debian.docx) · [Kali Linux](Angel%20Jose%20Vargas%20Gutierrez/unidad-3/LAB14_Practica_Ingenieria_Inversa_KaliLinux.docx) |
 | LAB15 | Plan de recuperación ante desastres (DRP) en Linux | [LAB15_DRP_Linux.pdf](Angel%20Jose%20Vargas%20Gutierrez/unidad-3/LAB15_DRP_Linux.pdf) |
 | LAB16 | Recuperación/cracking de contraseñas | [LAB16_Recuperacion_Contrasenas.pdf](Angel%20Jose%20Vargas%20Gutierrez/unidad-3/LAB16_Recuperacion_Contrasenas.pdf) |
 | Semana 17 | Proyecto final — Implementación de un SOC con Wazuh | Ver la raíz de este repositorio |
 
-## Pendientes
-
-A la fecha, dos laboratorios siguen sin informe entregado:
-
-- **LAB12 (NGFW/pfSense):** el laboratorio práctico ya está hecho (pfSense
-  instalado, multi-WAN configurado); falta redactar el informe.
-- **LAB13 (Certificados digitales):** laboratorio aún no ejecutado.
-
-Esta carpeta se actualizará a medida que se completen.
+A la fecha, los 16 laboratorios del curso tienen su informe entregado.
