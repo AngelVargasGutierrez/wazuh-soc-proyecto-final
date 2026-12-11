@@ -12,7 +12,7 @@ const logoData = fs.readFileSync(LOGO_PATH);
 
 function shot(name, width, caption) {
   const data = fs.readFileSync(`${SHOTS_DIR}/${name}`);
-  const ratios = { "login.png": 986 / 1923, "overview.png": 982 / 1919, "agents.png": 725 / 1923, "events.png": 988 / 1923, "fim.png": 736 / 1923, "sca.png": 949 / 1923, "telegram_alert.png": 931 / 636, "telegram_sshd_alert.png": 917 / 556 };
+  const ratios = { "login.png": 986 / 1923, "overview.png": 982 / 1919, "agents.png": 725 / 1923, "events.png": 988 / 1923, "fim.png": 736 / 1923, "sca.png": 949 / 1923, "telegram_alert.png": 931 / 636, "telegram_sshd_alert.png": 917 / 556, "sca_windows.png": 995 / 1923 };
   const height = Math.round(width * ratios[name]);
   return [
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 40 }, children: [new ImageRun({ type: "png", data, transformation: { width, height } })] }),
@@ -339,6 +339,9 @@ function buildManualUsuario() {
           ...shot("fim.png", 580, "Figura 5. Módulo File Integrity Monitoring — Events: cambios detectados en /etc/resolv.conf en los agentes Linux."),
           step("Para el detalle de configuración de seguridad evaluada, abrir Configuration Assessment: se lista cada agente, el benchmark CIS aplicado, y el conteo de controles Passed / Failed / Not applicable con el puntaje (Score) resultante."),
           ...shot("sca.png", 580, "Figura 6. Módulo Configuration Assessment (SCA): benchmark CIS Debian Linux 13 en cliente2-linux-web."),
+          step("El mismo módulo funciona igual para el agente Windows: cada sistema operativo corre el benchmark CIS que le corresponde (Debian Linux en los agentes Linux, Microsoft Windows Server 2019 en cliente1-win-iis), con el mismo formato de reporte."),
+          ...shot("sca_windows.png", 580, "Figura 6b. Vista del agente cliente1-win-iis mostrando su reporte CIS Microsoft Windows Server 2019 Benchmark (76 passed, 271 failed, score 21%)."),
+          nota("El score de Windows (21%) es notablemente más bajo que el de Linux (45%) porque cliente1-win-iis es una instalación por defecto sin hardening aplicado, mientras que los agentes Linux ya recibieron ajustes en laboratorios previos del curso. Un score bajo aquí no es un error del SOC: es exactamente lo que SCA debe mostrar frente a un sistema sin endurecer, y confirma que el módulo evalúa controles reales."),
 
           h1(5, "Simulación de ataques web (SQLi/XSS) — resultados reales"),
           p("La aplicación monitoreada en CLIENTE2-LINUX-WEB es una lista de tareas en PHP + MariaDB (no un formulario de login): usa sentencias preparadas para todas las operaciones de base de datos y escapa el HTML de salida (htmlspecialchars). Antes de simular los ataques se revisó el código fuente para no describir una vulnerabilidad que no existe realmente en el laboratorio."),

@@ -25,21 +25,37 @@ nunca contra sistemas externos (RNF3).
 Windows cuando la configuración de `<syscheck>` se replica explícitamente en
 ambos agentes (ver `implementacion/configuraciones/ossec_fim_sca_ejemplo.conf`).
 
-## 3. Pruebas de SCA — paridad Windows/Linux (en verificación final)
+## 3. Pruebas de SCA — paridad Windows/Linux (completadas)
 
 | Caso | Acción | Resultado esperado | Mecanismo de detección | Estado |
 |---|---|---|---|---|
 | SCA-01 | Verificar política SCA activa en agentes Linux (por defecto) | Reporte de cumplimiento visible en el módulo **SCA** del dashboard | Módulo `sca`, política CIS por defecto del agente Linux | Completado |
-| SCA-02 | Habilitar el bloque `<sca>` en `ossec.conf` del agente Windows | El agente Windows reporta hallazgos SCA con una cantidad de políticas evaluadas comparable a la de los agentes Linux | Módulo `sca` (agente Windows) | En verificación |
-| SCA-03 | Forzar un escaneo SCA bajo demanda (`sca_scan_request` vía API o reinicio del agente) | El escaneo se ejecuta de inmediato y actualiza el reporte sin esperar al intervalo de 12 h configurado | API de Wazuh / módulo `sca` | Pendiente de ejecución final |
-| SCA-04 | Comparar la cantidad de controles "passed"/"failed" entre Windows y Linux | Diferencia documentada y justificada (no se espera paridad numérica exacta, sino cobertura equivalente del mecanismo) | Reporte comparativo manual a partir del módulo SCA | Pendiente |
+| SCA-02 | Habilitar el bloque `<sca>` en `ossec.conf` del agente Windows (`enabled yes`, `scan_on_start yes`, `interval 12h`) | El agente Windows reporta hallazgos SCA con una cantidad de políticas evaluadas comparable a la de los agentes Linux | Módulo `sca` (agente Windows) | Completado |
+| SCA-03 | Forzar un escaneo SCA bajo demanda | `scan_on_start` disparó el escaneo automáticamente al reconectar el agente (tras un reinicio de la VM), sin esperar el intervalo de 12 h | Módulo `sca` (agente Windows) | Completado |
+| SCA-04 | Comparar la cantidad de controles "passed"/"failed" entre Windows y Linux | Diferencia documentada y justificada (no se espera paridad numérica exacta, sino cobertura equivalente del mecanismo) | Reporte comparativo manual a partir del módulo SCA | Completado |
+
+**Resultado real (módulo Configuration Assessment del dashboard):**
+
+| Agente | Benchmark | Passed | Failed | No aplica | Controles totales | Score |
+|---|---|---|---|---|---|---|
+| cliente2-linux-web (001) | CIS Debian Linux 13 Benchmark | 83 | 99 | 25 | 207 | 45% |
+| cliente1-win-iis (003) | CIS Microsoft Windows Server 2019 Benchmark v2.0.0 | 76 | 271 | 0 | 347 | 21% |
 
 **Criterio de cierre de RF5:** se considera alcanzada la paridad cuando el
 agente Windows presenta un reporte SCA visible y navegable en el dashboard
 con el mismo nivel de detalle (política, control, estado, razón del
 cumplimiento/incumplimiento) que los agentes Linux, independientemente de
 que el número exacto de controles evaluados difiera por tratarse de
-plataformas distintas.
+plataformas distintas. Esto se cumple: ambos agentes exponen su propio
+benchmark CIS con el mismo formato (Passed/Failed/Not applicable/Score) en
+el dashboard. La diferencia de score (45% vs. 21%) es esperable y no
+indica un problema del mecanismo de Wazuh, sino que **CLIENTE1-WIN-IIS es
+una instalación por defecto de Windows Server 2019 sin hardening
+aplicado**, mientras que CLIENTE2-LINUX-WEB ya había recibido ajustes
+previos en laboratorios anteriores de la Unidad I (hardening de sistemas
+operativos). El hallazgo en sí — un score bajo en una máquina sin
+hardenizar — es la prueba de que el módulo SCA está evaluando
+correctamente controles reales de seguridad, no un falso positivo.
 
 ## 4. Pruebas de inyección SQL y XSS (completadas)
 
@@ -97,7 +113,7 @@ que uno no sustituye al otro.
 | Frente | Casos definidos | Casos completados | Casos pendientes/en curso |
 |---|---|---|---|
 | FIM | 5 | 5 | 0 |
-| SCA | 4 | 1 | 3 |
+| SCA | 4 | 4 | 0 |
 | SQLi/XSS | 6 | 6 | 0 |
 | Bot Telegram | 6 | 0 | 6 (pendiente de despliegue) |
 
@@ -105,5 +121,7 @@ Este resumen se mantiene deliberadamente honesto: "completado" en SQLi/XSS
 significa que los 6 casos se ejecutaron y se verificó su resultado real
 (detectado o no detectado por Wazuh), no que los 6 hayan disparado una
 alerta — de hecho, 3 de los 6 no la dispararon, y eso queda documentado
-como hallazgo, no oculto. Los frentes SCA y bot de Telegram siguen
-representando trabajo en curso del equipo.
+como hallazgo, no oculto. De igual forma, "completado" en SCA significa que
+el agente Windows reporta un score real (21%) tan bajo como el de una
+instalación sin hardenizar, no un 100% artificial. Solo el bot de Telegram
+sigue representando trabajo en curso del equipo.

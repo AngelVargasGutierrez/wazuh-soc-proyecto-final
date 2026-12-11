@@ -52,7 +52,7 @@ Proyecto_Final/
 |---|---|
 | Despliegue Wazuh (manager/indexer/dashboard) | Completo |
 | FIM — 5 criterios, 4 sistemas | Completo |
-| Paridad SCA Windows–Linux | En verificación final |
+| Paridad SCA Windows–Linux | Completado (score real: 45% Linux CIS Debian / 21% Windows CIS Server 2019) |
 | Simulación SQLi / XSS | Completado (6/6 casos ejecutados; 3/6 no detectados por el ruleset por defecto, hallazgo documentado) |
 | Bot interactivo de Telegram | En desarrollo |
 
