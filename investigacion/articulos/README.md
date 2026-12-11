@@ -8,16 +8,18 @@ proyecto SOC con Wazuh.
 > **Nota sobre el alcance de esta búsqueda.** Ninguna de las 80 fuentes es
 > inventada: cada una fue localizada mediante búsquedas reales (arXiv,
 > repositorios institucionales, CEUR-WS, NIST, OWASP, SpringerOpen, etc.) y
-> verificada antes de incluirla. 72 de ellas tienen copia PDF local en esta
-> carpeta (`Fuente_09.pdf` … `Fuente_80.pdf`, numeradas según la fila de la
-> matriz); 8 son documentación web oficial viva (Wazuh, OWASP, MITRE, Telegram,
-> VirtualBox, kernel Linux, Debian) sin copia local porque se actualiza en el
-> sitio del editor, y 1 fuente adicional (fila 25) se cita por URL sin PDF
-> descargado en este lote. Donde no fue posible confirmar los autores en los
-> metadatos del PDF, la matriz lo indica explícitamente ("autores no
-> especificados en metadatos") en vez de atribuir una autoría no verificada.
+> verificada antes de incluirla. Las 80 tienen copia PDF local en esta carpeta
+> (`Fuente_01.pdf` … `Fuente_80.pdf`, numeradas según la fila de la matriz):
+> las fuentes 1–8 (documentación web oficial de Wazuh, OWASP, MITRE, Telegram,
+> VirtualBox, kernel Linux y Debian) se guardaron como PDF mediante impresión
+> headless de la página (Microsoft Edge `--print-to-pdf`), dado que no ofrecen
+> un PDF descargable propio; las fuentes 9–80 son artículos, tesis e informes
+> técnicos descargados directamente de su fuente original. Donde no fue
+> posible confirmar los autores en los metadatos del PDF, la matriz lo indica
+> explícitamente ("autores no especificados en metadatos") en vez de atribuir
+> una autoría no verificada.
 
-## Fuentes 1–8: documentación oficial (sin copia PDF local)
+## Fuentes 1–8: documentación oficial (PDF generado por impresión de la página)
 
 1. Wazuh Inc. (2026). *Wazuh documentation (v4.14)*. https://documentation.wazuh.com/
 2. OWASP Foundation. (2021). *OWASP Top 10:2021 – A03 Injection*. https://owasp.org/Top10/A03_2021-Injection/
