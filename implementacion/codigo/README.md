@@ -13,9 +13,14 @@
 - `build_diagram.py` (matplotlib) — genera el diagrama de red
   (`diseno/diagramas/diagrama_red.png`) a partir de la arquitectura descrita
   en `diseno/arquitectura/`.
-- `build_pptx.py` (python-pptx) — genera `presentacion/presentacion.pptx`
-  (10 diapositivas), incrustando el diagrama de red generado por
-  `build_diagram.py`.
+- `build_pptx.js` (Node.js + `pptxgenjs`, con iconos renderizados vía
+  `react-icons` + `sharp`) — genera `presentacion/presentacion.pptx`: mazo
+  de 10 diapositivas con tema propio ("SOC Sentinel"), layouts variados
+  (portada oscura, filas con icono, línea de tiempo numerada, tarjetas de
+  comparación, cuadrícula 2×2, diagrama de flujo de causa raíz y cierre con
+  conclusiones), incrustando el diagrama de red generado por
+  `build_diagram.py`. Requiere `npm install pptxgenjs react-icons react
+  react-dom sharp`. Uso: `node build_pptx.js <diagrama_red.png> <salida.pptx>`.
 
 ## Integración y automatización
 
