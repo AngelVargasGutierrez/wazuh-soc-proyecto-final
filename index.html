@@ -173,7 +173,18 @@
     <h5>Capturas y evidencias</h5>
     <p>48 capturas de la consola del servidor SIEM documentando el despliegue, diagnóstico de inestabilidad
       (bloqueos del kernel bajo VirtualBox) y su remediación final — incluidas como Anexo A (figuras APA7) del
-      informe principal.</p>
+      informe principal. El procedimiento paso a paso de despliegue, registro de agentes y solución de problemas
+      conocidos está en <a href="manuales/tecnico/manual_tecnico.md">manuales/tecnico</a>.</p>
+    <h5 class="mt-4">Código desplegado vs. en desarrollo</h5>
+    <ul>
+      <li><strong>En producción:</strong> <code>custom-telegram</code> / <code>custom-telegram.py</code> —
+        copiados directamente del servidor <code>/var/ossec/integrations/</code>, sin tokens embebidos (se
+        inyectan desde <code>ossec.conf</code>).</li>
+      <li><strong>En desarrollo (borrador, no desplegado):</strong>
+        <code>telegram_bot_interactivo.py</code> — comandos <code>/estado</code>, <code>/alertas</code>,
+        <code>/fim</code>, <code>/ayuda</code> vía long polling, pensado como proceso independiente del canal
+        automático.</li>
+    </ul>
     <p>
       <a href="implementacion/evidencias/" class="btn btn-outline-primary btn-sm">Carpeta de evidencias</a>
       <a href="implementacion/codigo/" class="btn btn-outline-primary btn-sm">Código fuente</a>
@@ -190,15 +201,26 @@
   <div class="container">
     <h2 class="section-title">Resultados</h2>
     <h5>Pruebas realizadas</h5>
-    <p>Ver el detalle completo de casos de prueba (FIM, SCA, SQLi/XSS, bot de Telegram) en
-      <a href="diseno/plan_pruebas/plan_pruebas.md">diseno/plan_pruebas</a>.</p>
+    <p>Ver el detalle completo de cada caso de prueba (pasos, payload, resultado esperado y regla de Wazuh
+      asociada) en <a href="diseno/plan_pruebas/plan_pruebas.md">diseno/plan_pruebas</a>.</p>
+    <table class="table table-bordered bg-white w-auto mb-4">
+      <thead><tr><th>Frente</th><th>Casos definidos</th><th>Completados</th><th>Pendientes / en curso</th></tr></thead>
+      <tbody>
+        <tr><td>FIM</td><td>5</td><td>5</td><td>0</td></tr>
+        <tr><td>SCA (paridad Windows/Linux)</td><td>4</td><td>1</td><td>3</td></tr>
+        <tr><td>Inyección SQL / XSS</td><td>6</td><td>0</td><td>6 (en ejecución)</td></tr>
+        <tr><td>Bot interactivo de Telegram</td><td>6</td><td>0</td><td>6 (pendiente de despliegue)</td></tr>
+      </tbody>
+    </table>
     <h5>Métricas obtenidas</h5>
     <table class="table table-bordered bg-white w-auto">
       <thead><tr><th>Métrica</th><th>Valor</th></tr></thead>
       <tbody>
         <tr><td>Sistemas con FIM verificado (manager + agentes)</td><td>4 / 4</td></tr>
-        <tr><td>Criterios de FIM cubiertos</td><td>5 / 5</td></tr>
+        <tr><td>Criterios de FIM cubiertos (FIM-01 a FIM-05)</td><td>5 / 5</td></tr>
+        <tr><td>Latencia observada entre cambio real y alerta visible</td><td>&lt; 60 s</td></tr>
         <tr><td>Figuras de evidencia documentadas (Anexo A)</td><td>48</td></tr>
+        <tr><td>Fuentes bibliográficas reales revisadas (matriz de literatura)</td><td>80 / 80</td></tr>
         <tr><td>Agentes activos tras estabilización</td><td>3 / 3 (Linux); Windows pendiente de reanudar</td></tr>
       </tbody>
     </table>
