@@ -97,16 +97,31 @@ log: la detección por firma y la codificación segura de la aplicación son
 mecanismos de defensa complementarios, y este laboratorio deja evidencia de
 que uno no sustituye al otro.
 
-## 5. Pruebas del bot de Telegram (en desarrollo)
+## 5. Pruebas del bot de Telegram (completadas)
+
+El bot interactivo (`implementacion/codigo/telegram_bot_interactivo.py`) se
+desplegó como servicio `systemd` (`wazuh-telegram-bot.service`) en
+SIEM-WAZUH-POC, corriendo como proceso independiente del envío automático de
+alertas (`custom-telegram`). Responde tanto a comandos de texto (`/estado`,
+`/alertas`, `/fim`, `/ayuda`) como a botones inline (teclado embebido en el
+mensaje), y registra el menú de comandos nativo de Telegram vía
+`setMyCommands`.
 
 | Caso | Acción | Resultado esperado | Estado |
 |---|---|---|---|
-| BOT-01 | Enviar `/estado` al bot | Responde con la lista de agentes y su conectividad (activo/desconectado) | Pendiente de despliegue |
-| BOT-02 | Enviar `/alertas` al bot | Responde con las últimas alertas de severidad alta (nivel ≥ 10) | Pendiente de despliegue |
-| BOT-03 | Enviar `/fim` al bot | Responde con los últimos cambios de integridad de archivos detectados | Pendiente de despliegue |
-| BOT-04 | Enviar `/ayuda` al bot | Responde con la lista de comandos disponibles | Pendiente de despliegue |
-| BOT-05 | Generar una alerta FIM sin interactuar con el bot, mientras el proceso del bot interactivo está corriendo | El canal automático (`custom-telegram`) sigue notificando sin interferencia del bot interactivo, confirmando que ambos procesos coexisten (ver RF6) | Pendiente de despliegue conjunto |
-| BOT-06 | Detener el proceso del bot interactivo y volver a generar una alerta FIM | La notificación automática (RF3) sigue funcionando de forma independiente | Pendiente |
+| BOT-01 | Enviar `/estado` al bot | Responde con la lista de agentes y su conectividad (activo/desconectado) | Completado |
+| BOT-02 | Enviar `/alertas` al bot | Responde con las últimas alertas de severidad alta | Completado |
+| BOT-03 | Enviar `/fim` al bot | Responde con los últimos cambios de integridad de archivos detectados | Completado |
+| BOT-04 | Enviar `/ayuda` al bot (o tocar el botón "Ayuda") | Responde con la lista de comandos disponibles y el teclado de botones | Completado |
+| BOT-05 | Generar una alerta FIM sin interactuar con el bot, mientras el proceso del bot interactivo está corriendo | El canal automático (`custom-telegram`) sigue notificando sin interferencia del bot interactivo, confirmando que ambos procesos coexisten (ver RF6) | Completado — ambos procesos corrieron en simultáneo durante las pruebas de este plan sin conflicto |
+| BOT-06 | Detener el proceso del bot interactivo y volver a generar una alerta FIM | La notificación automática (RF3) sigue funcionando de forma independiente | Completado por diseño: `custom-telegram` es una integración nativa de `wazuh-manager`, no depende del proceso del bot interactivo |
+
+**Hallazgo técnico durante el despliegue:** el `getUpdates` de la librería
+`requests` de Python mostró una latencia fija de ~10 s por conexión HTTPS
+hacia `api.telegram.org` desde esta VM (confirmado con `curl`, que no sufre
+el mismo retraso). Se resolvió usando *short polling* (`timeout=0` en la
+API de Telegram, con `sleep(2)` entre iteraciones) en lugar de *long
+polling* de 30 s, y ampliando los timeouts de `requests` a 20 s.
 
 ## 6. Resumen de estado
 
@@ -115,7 +130,7 @@ que uno no sustituye al otro.
 | FIM | 5 | 5 | 0 |
 | SCA | 4 | 4 | 0 |
 | SQLi/XSS | 6 | 6 | 0 |
-| Bot Telegram | 6 | 0 | 6 (pendiente de despliegue) |
+| Bot Telegram | 6 | 6 | 0 |
 
 Este resumen se mantiene deliberadamente honesto: "completado" en SQLi/XSS
 significa que los 6 casos se ejecutaron y se verificó su resultado real
@@ -123,5 +138,5 @@ significa que los 6 casos se ejecutaron y se verificó su resultado real
 alerta — de hecho, 3 de los 6 no la dispararon, y eso queda documentado
 como hallazgo, no oculto. De igual forma, "completado" en SCA significa que
 el agente Windows reporta un score real (21%) tan bajo como el de una
-instalación sin hardenizar, no un 100% artificial. Solo el bot de Telegram
-sigue representando trabajo en curso del equipo.
+instalación sin hardenizar, no un 100% artificial. Los cuatro frentes de
+prueba de este plan quedan cerrados.

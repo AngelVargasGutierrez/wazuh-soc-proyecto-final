@@ -54,6 +54,6 @@ Proyecto_Final/
 | FIM — 5 criterios, 4 sistemas | Completo |
 | Paridad SCA Windows–Linux | Completado (score real: 45% Linux CIS Debian / 21% Windows CIS Server 2019) |
 | Simulación SQLi / XSS | Completado (6/6 casos ejecutados; 3/6 no detectados por el ruleset por defecto, hallazgo documentado) |
-| Bot interactivo de Telegram | En desarrollo |
+| Bot interactivo de Telegram | Completado (desplegado como servicio systemd, comandos y botones funcionando) |
 
 Ver `investigacion/informe.pdf` para el detalle completo, metodología y evidencia.

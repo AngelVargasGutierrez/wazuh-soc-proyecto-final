@@ -12,7 +12,7 @@ const logoData = fs.readFileSync(LOGO_PATH);
 
 function shot(name, width, caption) {
   const data = fs.readFileSync(`${SHOTS_DIR}/${name}`);
-  const ratios = { "login.png": 986 / 1923, "overview.png": 982 / 1919, "agents.png": 725 / 1923, "events.png": 988 / 1923, "fim.png": 736 / 1923, "sca.png": 949 / 1923, "telegram_alert.png": 931 / 636, "telegram_sshd_alert.png": 917 / 556, "sca_windows.png": 995 / 1923 };
+  const ratios = { "login.png": 986 / 1923, "overview.png": 982 / 1919, "agents.png": 725 / 1923, "events.png": 988 / 1923, "fim.png": 736 / 1923, "sca.png": 949 / 1923, "telegram_alert.png": 931 / 636, "telegram_sshd_alert.png": 917 / 556, "sca_windows.png": 995 / 1923, "telegram_bot_buttons.png": 850 / 652 };
   const height = Math.round(width * ratios[name]);
   return [
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 40 }, children: [new ImageRun({ type: "png", data, transformation: { width, height } })] }),
@@ -371,18 +371,19 @@ function buildManualUsuario() {
           nota("La fecha dentro del log (03 de diciembre) no coincide con la hora de entrega de la alerta (11 de diciembre, 05:21): corresponde a una línea histórica del log de OpenSSH que el agente reenvió recién al reconectarse, no a un ataque ocurrido en ese momento."),
 
           h1(7, "Comandos del bot interactivo de Telegram"),
+          p("El bot interactivo corre como servicio systemd (wazuh-telegram-bot.service) en SIEM-WAZUH-POC, como proceso independiente del canal automático de alertas. Responde tanto a comandos escritos como a los botones que aparecen bajo cada respuesta."),
           table(
             ["Comando", "Qué hace"],
             [
               ["/estado", "Lista los agentes y si están conectados"],
               ["/alertas", "Muestra las últimas alertas de severidad alta registradas"],
               ["/fim", "Muestra los últimos cambios de integridad de archivos detectados"],
-              ["/ayuda", "Muestra la lista de comandos disponibles"],
+              ["/ayuda", "Muestra la lista de comandos disponibles y los botones"],
             ],
             [2500, 6500]
           ),
           p(""),
-          nota("A la fecha de este manual, el bot interactivo es un borrador aún no desplegado en producción; estos comandos describen el comportamiento previsto una vez completado su despliegue."),
+          ...shot("telegram_bot_buttons.png", 340, "Figura 9. Bot interactivo respondiendo con los botones (Estado de agentes, Últimas alertas, Cambios FIM, Ayuda) y el resultado real de /estado mostrando los 4 agentes activos."),
 
           h1(8, "Qué hacer ante una alerta"),
           bullet([bold("Integridad de archivos (FIM): "), run("identificar el usuario/proceso responsable (campo who-data) y verificar si el cambio fue autorizado. Si no lo fue, tratarlo como posible incidente.")]),

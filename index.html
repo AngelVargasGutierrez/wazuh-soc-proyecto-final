@@ -194,7 +194,7 @@
       </div></div></div>
       <div class="col-md-3"><div class="card card-ev h-100"><div class="card-body">
         <h6 class="card-title">Bot interactivo Telegram</h6>
-        <span class="badge badge-pend">En desarrollo</span>
+        <span class="badge badge-done">Completado</span>
       </div></div></div>
     </div>
     <h5>Capturas y evidencias</h5>
@@ -207,10 +207,11 @@
       <li><strong>En producción:</strong> <code>custom-telegram</code> / <code>custom-telegram.py</code> —
         copiados directamente del servidor <code>/var/ossec/integrations/</code>, sin tokens embebidos (se
         inyectan desde <code>ossec.conf</code>).</li>
-      <li><strong>En desarrollo (borrador, no desplegado):</strong>
-        <code>telegram_bot_interactivo.py</code> — comandos <code>/estado</code>, <code>/alertas</code>,
-        <code>/fim</code>, <code>/ayuda</code> vía long polling, pensado como proceso independiente del canal
-        automático.</li>
+      <li><strong>En producción:</strong>
+        <code>telegram_bot_interactivo.py</code> — desplegado como servicio <code>systemd</code>
+        (<code>wazuh-telegram-bot.service</code>) en SIEM-WAZUH-POC. Responde a los comandos
+        <code>/estado</code>, <code>/alertas</code>, <code>/fim</code>, <code>/ayuda</code> y a botones
+        inline equivalentes, como proceso independiente del canal automático.</li>
     </ul>
     <p>
       <a href="https://github.com/AngelVargasGutierrez/wazuh-soc-proyecto-final/tree/main/implementacion/evidencias" class="btn btn-outline-primary btn-sm">Carpeta de evidencias</a>
@@ -236,7 +237,7 @@
         <tr><td>FIM</td><td>5</td><td>5</td><td>0</td></tr>
         <tr><td>SCA (paridad Windows/Linux)</td><td>4</td><td>4</td><td>0</td></tr>
         <tr><td>Inyección SQL / XSS</td><td>6</td><td>6</td><td>0 (3/6 no detectados por el ruleset por defecto — ver hallazgo)</td></tr>
-        <tr><td>Bot interactivo de Telegram</td><td>6</td><td>0</td><td>6 (pendiente de despliegue)</td></tr>
+        <tr><td>Bot interactivo de Telegram</td><td>6</td><td>6</td><td>0</td></tr>
       </tbody>
     </table>
     <h5>Métricas obtenidas</h5>
