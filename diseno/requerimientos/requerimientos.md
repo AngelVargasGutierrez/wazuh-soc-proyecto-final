@@ -33,7 +33,7 @@ operativos.
 | RNF2 | El servidor SIEM debe sostener la carga de arranque del indexador sin bloqueos del sistema operativo invitado | Arranque limpio y repetible del stack (`wazuh-manager`, `wazuh-indexer`, `wazuh-dashboard`) tras aplicar HPET + `io_uring_disabled=1` + eliminación de la consola serie — ver Anexo A del informe |
 | RNF3 | Toda simulación de ataque debe ejecutarse únicamente contra la infraestructura propia del laboratorio | `ATACANTE-POC` solo tiene conectividad de red hacia IPs del rango `172.30.105.0/24` |
 | RNF4 | Las credenciales y tokens usados en el laboratorio no deben versionarse en el repositorio público | Revisión manual de cada script antes de su publicación (`sshx-deploy.ps1` parametrizado; `custom-telegram.py` sin token embebido) |
-| RNF5 | La documentación del proyecto debe permitir reproducir el despliegue sin acceso al autor original | `manuales/tecnico/manual_tecnico.md` detalla cada paso de instalación, registro de agentes y remediación conocida |
+| RNF5 | La documentación del proyecto debe permitir reproducir el despliegue sin acceso al autor original | `manuales/tecnico/manual_tecnico.pdf` detalla cada paso de instalación, registro de agentes y remediación conocida |
 
 ## 5. Restricciones
 
@@ -58,4 +58,4 @@ operativos.
 | RNF1, RNF3 | `diseno/arquitectura/` (§3, §5) | Configuración de red host-only de VirtualBox | — |
 | RNF2 | `diseno/arquitectura/` (§3) | `implementacion/scripts/fix_estabilidad_siem.sh` | Anexo A del informe |
 | RNF4 | `diseno/arquitectura/` (§5) | `implementacion/scripts/sshx-deploy.ps1`, `implementacion/codigo/custom-telegram.py` | Revisión de código en este repositorio |
-| RNF5 | — | `manuales/tecnico/manual_tecnico.md` | — |
+| RNF5 | — | `manuales/tecnico/manual_tecnico.pdf` | — |

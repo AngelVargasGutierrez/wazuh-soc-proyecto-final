@@ -21,6 +21,13 @@
   conclusiones), incrustando el diagrama de red generado por
   `build_diagram.py`. Requiere `npm install pptxgenjs react-icons react
   react-dom sharp`. Uso: `node build_pptx.js <diagrama_red.png> <salida.pptx>`.
+- `build_manuales.js` (Node.js + librería `docx`) + `upt_logo.png` — genera
+  `manuales/tecnico/manual_tecnico.docx` y `manuales/usuario/manual_usuario.docx`
+  siguiendo la plantilla institucional UPT (carátula con el sello oficial de
+  la universidad, encabezados en color, bloques de código sombreados,
+  recuadros "NOTA" y tablas con encabezado), replicando el formato de los
+  manuales de referencia del curso Construcción de Software II. Uso:
+  `node build_manuales.js upt_logo.png <carpeta_salida>`.
 
 ## Integración y automatización
 

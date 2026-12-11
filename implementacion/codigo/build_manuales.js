@@ -1,0 +1,336 @@
+const fs = require('fs');
+const {
+  Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Table, TableRow, TableCell,
+  WidthType, BorderStyle, ShadingType, PageBreak, Header, Footer, PageNumber, LevelFormat,
+  ImageRun
+} = require('docx');
+
+const LOGO_PATH = process.argv[2];
+const OUT_DIR = process.argv[3]; // directory to write both .docx files into
+const logoData = fs.readFileSync(LOGO_PATH);
+
+const FONT = "Times New Roman";
+const TEAL = "164756";
+const GREY_BG = "F2F2F2";
+
+function run(text, opts = {}) {
+  return new TextRun({ text, font: opts.font ?? FONT, size: opts.size ?? 24, bold: opts.bold, italics: opts.italics, color: opts.color });
+}
+
+function p(text, opts = {}) {
+  return new Paragraph({
+    spacing: { line: 360, after: opts.after ?? 160 },
+    alignment: opts.align ?? AlignmentType.JUSTIFIED,
+    children: Array.isArray(text) ? text : [run(text, opts)],
+  });
+}
+
+function hr() {
+  return new Paragraph({
+    spacing: { before: 120, after: 200 },
+    border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "BFBFBF", space: 1 } },
+    children: [new TextRun({ text: "" })],
+  });
+}
+
+function h1(num, text) {
+  return new Paragraph({
+    heading: HeadingLevel.HEADING_1,
+    spacing: { before: 360, after: 160 },
+    children: [run(`${num}. ${text}`, { size: 30, bold: true, color: TEAL })],
+  });
+}
+function h2(text) {
+  return new Paragraph({
+    heading: HeadingLevel.HEADING_2,
+    spacing: { before: 240, after: 120 },
+    children: [run(text, { size: 25, bold: true, color: TEAL })],
+  });
+}
+function pageBreak() {
+  return new Paragraph({ children: [new PageBreak()] });
+}
+function bullet(text, opts = {}) {
+  return new Paragraph({
+    numbering: { reference: "bullets", level: 0 },
+    spacing: { after: 100 },
+    children: Array.isArray(text) ? text : [run(text, opts)],
+  });
+}
+function bold(text) { return run(text, { bold: true }); }
+
+// Shaded monospace "terminal" block — one paragraph per line, shaded background.
+function codeBlock(lines) {
+  const arr = Array.isArray(lines) ? lines : [lines];
+  return arr.map((line, i) => new Paragraph({
+    shading: { type: ShadingType.CLEAR, fill: GREY_BG },
+    spacing: { after: i === arr.length - 1 ? 200 : 0 },
+    children: [new TextRun({ text: line || " ", font: "Consolas", size: 20 })],
+  }));
+}
+
+// "NOTA:" callout — indented, left border.
+function nota(text) {
+  return new Paragraph({
+    indent: { left: 400 },
+    spacing: { before: 100, after: 200 },
+    border: { left: { style: BorderStyle.SINGLE, size: 18, color: TEAL, space: 8 } },
+    children: [bold("NOTA: "), run(text)],
+  });
+}
+
+function table(headers, rows, colWidths) {
+  const total = colWidths.reduce((a, b) => a + b, 0);
+  const headerRow = new TableRow({
+    tableHeader: true,
+    children: headers.map((h, i) => new TableCell({
+      width: { size: colWidths[i], type: WidthType.DXA },
+      shading: { type: ShadingType.CLEAR, fill: "D9E6EA" },
+      margins: { top: 80, bottom: 80, left: 100, right: 100 },
+      children: [new Paragraph({ children: [run(h, { bold: true, size: 22 })] })],
+    })),
+  });
+  const bodyRows = rows.map(r => new TableRow({
+    children: r.map((c, i) => new TableCell({
+      width: { size: colWidths[i], type: WidthType.DXA },
+      margins: { top: 80, bottom: 80, left: 100, right: 100 },
+      children: [new Paragraph({ children: Array.isArray(c) ? c : [run(String(c), { size: 22 })] })],
+    })),
+  }));
+  return new Table({
+    width: { size: total, type: WidthType.DXA },
+    columnWidths: colWidths,
+    rows: [headerRow, ...bodyRows],
+    borders: {
+      top: { style: BorderStyle.SINGLE, size: 4, color: "999999" },
+      bottom: { style: BorderStyle.SINGLE, size: 4, color: "999999" },
+      left: { style: BorderStyle.SINGLE, size: 4, color: "999999" },
+      right: { style: BorderStyle.SINGLE, size: 4, color: "999999" },
+      insideHorizontal: { style: BorderStyle.SINGLE, size: 4, color: "CCCCCC" },
+      insideVertical: { style: BorderStyle.SINGLE, size: 4, color: "CCCCCC" },
+    },
+  });
+}
+
+function coverPage(titleDoc, subtitleLines) {
+  return [
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 300 }, children: [new ImageRun({ type: "png", data: logoData, transformation: { width: 115, height: 150 } })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 100 }, children: [run("UNIVERSIDAD PRIVADA DE TACNA", { size: 28, bold: true })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 100 }, children: [run("FACULTAD DE INGENIERÍA", { size: 26, bold: true })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 700 }, children: [run("Escuela Profesional de Ingeniería de Sistemas", { size: 26, bold: true })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 300 }, children: [run(`"Implementación de un Centro de Operaciones de Seguridad (SOC) con Wazuh"`, { size: 27, bold: true, italics: true })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 200, after: 700 }, children: [run(titleDoc, { size: 30, bold: true, color: TEAL })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 60 }, children: [bold("Curso: "), run("Seguridad de Tecnologías de Información")] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 500 }, children: [bold("Docente: "), run("Dr. Renzo Alberto Taco Coayla")] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 120 }, children: [run("Integrantes:", { bold: true })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 20 }, children: [run("Vargas Gutiérrez, Angel José  -  2020066922")] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 20 }, children: [run("Anampa Pancca, David Jordan  -  2022074268")] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 600 }, children: [run("Salas Jimenez, Walter Emmanuel  -  2022073896")] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 800, after: 60 }, children: [run("Tacna – Perú", { bold: true })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, children: [run("2026", { italics: true })] }),
+  ];
+}
+
+function indexPage(title, items) {
+  return [
+    new Paragraph({ spacing: { after: 300 }, children: [run("ÍNDICE", { size: 30, bold: true, color: TEAL })] }),
+    ...items.map((it, i) => new Paragraph({
+      tabStops: [{ type: "right", position: 9638, leader: "dot" }],
+      spacing: { after: 140 },
+      children: [run(`${i + 1}. ${it}`, { size: 24 }), new TextRun({ text: "\t" })],
+    })),
+    pageBreak(),
+  ];
+}
+
+function headerFooter() {
+  return {
+    headers: { default: new Header({ children: [new Paragraph({ tabStops: [{ type: "right", position: 9638 }], children: [run("Escuela Profesional de Ingeniería de Sistemas", { size: 20 }), new TextRun({ text: "\t" }), new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 20 })] })] }) },
+    footers: { default: new Footer({ children: [new Paragraph({ children: [run("Docente: Dr. Renzo Alberto Taco Coayla", { size: 20 })] })] }) },
+  };
+}
+
+const PAGE = { size: { width: 11906, height: 16838 }, margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 } };
+
+const numberingConfig = {
+  config: [{ reference: "bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] }],
+};
+const stylesConfig = {
+  default: {
+    heading1: { run: { font: FONT, size: 30, bold: true, color: TEAL }, paragraph: { spacing: { before: 360, after: 160 }, keepNext: true } },
+    heading2: { run: { font: FONT, size: 25, bold: true, color: TEAL }, paragraph: { spacing: { before: 240, after: 120 }, keepNext: true } },
+  },
+};
+
+// ===========================================================================
+// MANUAL TÉCNICO DE DESPLIEGUE
+// ===========================================================================
+function buildManualTecnico() {
+  const idx = [
+    "Requisitos previos", "Despliegue del servidor SIEM", "Registro de agentes",
+    "Configuración de FIM y SCA", "Integración con Telegram (canal automático)",
+    "Bot interactivo de Telegram (ampliación)", "Verificación de red",
+    "Solución de problemas conocidos",
+  ];
+  return new Document({
+    numbering: numberingConfig,
+    styles: stylesConfig,
+    sections: [
+      { properties: { page: PAGE }, children: coverPage("MANUAL TÉCNICO DE DESPLIEGUE", []) },
+      {
+        properties: { page: PAGE }, ...headerFooter(),
+        children: [
+          ...indexPage("ÍNDICE", idx),
+
+          h1(1, "Requisitos previos"),
+          bullet("VirtualBox 7.x sobre el equipo anfitrión, con al menos ~12 GB de RAM libres."),
+          bullet("Imagen Debian 13 (trixie) cloud AMD64 para el servidor SIEM."),
+          bullet("Imágenes Linux (Debian/Ubuntu) para los agentes CLIENTE2-LINUX-WEB y CLIENTE3-LINUX-ENDPOINT."),
+          bullet("Windows Server con rol IIS y SQL Server instalado para el agente Windows."),
+          bullet("Red host-only de VirtualBox configurada como 172.30.105.0/24, sin adaptador puente hacia Internet."),
+
+          h1(2, "Despliegue del servidor SIEM"),
+          p("Crear la VM SIEM-WAZUH-POC con al menos 6 GB de RAM y 4 vCPU, y habilitar el reloj de hardware HPET antes del primer arranque:"),
+          ...codeBlock(["VBoxManage modifyvm SIEM-WAZUH-POC --hpet on"]),
+          nota("Este paso no es opcional: un reloj TSC inestable fue una de las causas raíz de los bloqueos de kernel documentados en el Anexo A del informe principal."),
+          p("Instalar Wazuh 4.14.10 (manager + indexer + dashboard) siguiendo la guía oficial de instalación \u201Ctodo en uno\u201D (documentation.wazuh.com). Luego, aplicar el script implementacion/scripts/fix_estabilidad_siem.sh, que:"),
+          bullet("Deshabilita io_uring vía el parámetro de arranque io_uring_disabled=1."),
+          bullet("Añade quiet a GRUB_CMDLINE_LINUX_DEFAULT."),
+          bullet("Elimina la consola serie lenta (console=ttyS0,115200 earlyprintk=ttyS0,115200) de GRUB_CMDLINE_LINUX, dejando únicamente console=tty0 consoleblank=0."),
+          p("Después de aplicarlo, ejecutar update-grub y reiniciar la VM. Verificar que los servicios principales están activos:"),
+          ...codeBlock(["systemctl is-active wazuh-manager wazuh-indexer wazuh-dashboard sshd"]),
+          p("Los cuatro deben responder active. Si wazuh-indexer tarda en estabilizarse o el arranque muestra mensajes rcu_preempt self-detected stall, revisar que los tres cambios anteriores se aplicaron correctamente (ver diagnóstico completo en el Anexo A del informe)."),
+
+          h1(3, "Registro de agentes"),
+          bullet("En el manager, generar la clave de cada agente con /var/ossec/bin/manage_agents (modo interactivo) o mediante la API REST de Wazuh."),
+          bullet("En cada agente (Linux/Windows): instalar el paquete wazuh-agent correspondiente, configurar <address>172.30.105.150</address> en ossec.conf, importar la clave e iniciar el servicio."),
+          p("Verificar en el manager que los tres agentes figuran activos:"),
+          ...codeBlock(["/var/ossec/bin/agent_control -l"]),
+          nota("Un agente en estado \u201CNever connected\u201D o \u201CDisconnected\u201D indica un problema de red (confirmar la red host-only) o de clave (regenerarla y reimportarla)."),
+
+          h1(4, "Configuración de FIM y SCA"),
+          p("Aplicar el bloque <syscheck> de implementacion/configuraciones/ossec_fim_sca_ejemplo.conf en cada agente, ajustando los directorios monitoreados según la plataforma (/etc, /var/www en Linux; C:\\inetpub\\wwwroot en Windows), y activar whodata=\"yes\" en los directorios críticos."),
+          p("En el agente Windows, añadir además el bloque <sca> del mismo archivo de ejemplo, replicando el intervalo de escaneo (12h) y scan_on_start=\"yes\" que ya traen por defecto los agentes Linux. Este es el cambio concreto que cierra la brecha de paridad descrita en el requerimiento RF5 del proyecto."),
+          p("Reiniciar el agente tras cualquier cambio de configuración para que tome efecto."),
+
+          h1(5, "Integración con Telegram (canal automático — en producción)"),
+          bullet("Crear un bot con @BotFather y obtener el token."),
+          p("Configurar la integración en el ossec.conf del manager:"),
+          ...codeBlock([
+            "<integration>",
+            "  <name>custom-telegram</name>",
+            "  <hook_url>https://api.telegram.org/bot<TOKEN>/sendMessage</hook_url>",
+            "  <options>{\"chat_id\":\"<CHAT_ID>\"}</options>",
+            "  <level>7</level>",
+            "  <alert_format>json</alert_format>",
+            "</integration>",
+          ]),
+          nota("El token y el chat_id reales nunca se escriben en el repositorio público; solo existen en el ossec.conf del servidor del laboratorio. El script real desplegado (implementacion/codigo/custom-telegram y custom-telegram.py) no contiene ningún secreto embebido."),
+          p("Reiniciar el manager (systemctl restart wazuh-manager) para que la integración quede activa."),
+
+          h1(6, "Bot interactivo de Telegram (ampliación — en desarrollo)"),
+          p("implementacion/codigo/telegram_bot_interactivo.py implementa los comandos /estado, /alertas, /fim y /ayuda mediante long polling, como proceso independiente del canal automático. Pendiente antes de llevarlo a producción:"),
+          bullet("Exportar TELEGRAM_BOT_TOKEN como variable de entorno (nunca en el código ni en el repositorio)."),
+          bullet("Desplegarlo como servicio systemd independiente, con reinicio automático (Restart=on-failure)."),
+          bullet("Verificar que una alerta FIM sigue notificándose por el canal automático mientras el bot interactivo está corriendo."),
+
+          h1(7, "Verificación de red"),
+          ...codeBlock([
+            "ip -brief a           # confirmar eth0 = 172.30.105.150/24",
+            "agent_control -l      # confirmar los 3 agentes en estado Active",
+            "curl -k https://172.30.105.150/   # confirmar que el dashboard responde",
+          ]),
+
+          h1(8, "Solución de problemas conocidos"),
+          h2("8.1 Bloqueos del kernel durante el arranque del indexador"),
+          p("Síntoma: el arranque de wazuh-indexer se congela o el sistema muestra rcu_preempt self-detected stall, timeouts de systemd-journald/logind, o un panic de NMI watchdog."),
+          p("Causa raíz: una cadena de tres factores — (1) un reloj de hardware TSC inestable bajo VirtualBox, (2) una ruta de E/S asíncrona (io_uring) con contención bajo carga de arranque, y (3) una consola serie lenta (ttyS0,115200) manejando logging de kernel no silenciado, que bloqueaba el propio mecanismo de logging bajo ráfagas de mensajes."),
+          p("Remediación aplicada, en orden: habilitar HPET → deshabilitar io_uring → añadir quiet y eliminar la consola serie del GRUB → update-grub → reiniciar."),
+          h2("8.2 Problemas de interpretación de comillas al automatizar la consola"),
+          p("Al automatizar comandos mediante VBoxManage keyboardputstring (sin Guest Additions), los caracteres \" y \\ se corrompen al ser tecleados. Solución: obtener una shell root con sudo -S bash (sin comillas) y usar únicamente comillas simples cuando un comando necesite espacios embebidos."),
+          h2("8.3 Credenciales de laboratorio"),
+          p("La contraseña SSH real del laboratorio nunca se incluyó en los scripts publicados; implementacion/scripts/sshx-deploy.ps1 exige LAB_SSH_USER/LAB_SSH_PASS como variables de entorno en tiempo de ejecución."),
+        ],
+      },
+    ],
+  });
+}
+
+// ===========================================================================
+// MANUAL DE USUARIO
+// ===========================================================================
+function buildManualUsuario() {
+  const idx = [
+    "Acceso al dashboard", "Consultar el estado de los agentes", "Consultar alertas recientes",
+    "Recibir notificaciones automáticas", "Comandos del bot interactivo de Telegram",
+    "Qué hacer ante una alerta", "Preguntas frecuentes",
+  ];
+  return new Document({
+    numbering: numberingConfig,
+    styles: stylesConfig,
+    sections: [
+      { properties: { page: PAGE }, children: coverPage("MANUAL DE USUARIO", []) },
+      {
+        properties: { page: PAGE }, ...headerFooter(),
+        children: [
+          ...indexPage("ÍNDICE", idx),
+          p("Este manual está dirigido al equipo del proyecto y a cualquier usuario que necesite operar el SOC día a día: consultar el estado de los agentes, revisar alertas y entender qué hacer cuando llega una notificación. No requiere conocimiento de la instalación interna del servidor (ver el Manual Técnico de Despliegue para eso)."),
+
+          h1(1, "Acceso al dashboard"),
+          bullet("Abrir https://172.30.105.150 en el navegador (certificado autofirmado: aceptar la excepción de seguridad — esperado en este laboratorio cerrado)."),
+          bullet("Iniciar sesión con el usuario admin y la clave entregada por el administrador del laboratorio."),
+          bullet("En el menú lateral: Security events (alertas), Integrity monitoring (cambios FIM), SCA (configuración de seguridad) y Agents (conectividad)."),
+
+          h1(2, "Consultar el estado de los agentes"),
+          p("Desde el dashboard: módulo Agents → lista de las tres máquinas monitoreadas con su estado (Active / Disconnected / Never connected) y la fecha del último keep-alive. Desde el bot de Telegram (una vez desplegado): comando /estado."),
+          nota("Si un agente aparece como Disconnected, verificar primero que la VM esté encendida y conectada a la red host-only antes de reportarlo como un incidente de seguridad."),
+
+          h1(3, "Consultar alertas recientes"),
+          bullet("Dashboard — módulo Security events, con filtros por nivel, agente o rango de fechas."),
+          bullet("Bot de Telegram — comando /alertas (últimas alertas de severidad alta, nivel ≥ 10)."),
+          bullet("Módulo Integrity monitoring — para ver específicamente cambios de archivos."),
+          bullet("Módulo SCA — para ver el detalle de cada control de configuración evaluado."),
+
+          h1(4, "Recibir notificaciones automáticas"),
+          p("No se requiere ninguna acción manual: toda alerta que supere el nivel 7 llega automáticamente al chat de Telegram del equipo (integración custom-telegram), en paralelo a su registro en el dashboard. Este canal es independiente del bot interactivo: sigue funcionando aunque el bot esté detenido o aún no se haya desplegado."),
+
+          h1(5, "Comandos del bot interactivo de Telegram"),
+          table(
+            ["Comando", "Qué hace"],
+            [
+              ["/estado", "Lista los agentes y si están conectados"],
+              ["/alertas", "Muestra las últimas alertas de severidad alta registradas"],
+              ["/fim", "Muestra los últimos cambios de integridad de archivos detectados"],
+              ["/ayuda", "Muestra la lista de comandos disponibles"],
+            ],
+            [2500, 6500]
+          ),
+          p(""),
+          nota("A la fecha de este manual, el bot interactivo es un borrador aún no desplegado en producción; estos comandos describen el comportamiento previsto una vez completado su despliegue."),
+
+          h1(6, "Qué hacer ante una alerta"),
+          bullet([bold("Integridad de archivos (FIM): "), run("identificar el usuario/proceso responsable (campo who-data) y verificar si el cambio fue autorizado. Si no lo fue, tratarlo como posible incidente.")]),
+          bullet([bold("Ataque web (SQLi / XSS): "), run("revisar el log del servidor web/aplicación en CLIENTE2-LINUX-WEB, confirmar si corresponde a una prueba planificada del equipo o a tráfico no esperado, y documentarlo en ambos casos.")]),
+          bullet([bold("SCA (configuración de seguridad): "), run("revisar el control que falló, su justificación, y evaluar si corresponde corregir la configuración del sistema evaluado.")]),
+          p("En todos los casos, no cerrar una alerta sin dejar constancia de la acción tomada (autorizada / incidente real / falso positivo), para mantener la trazabilidad del SOC."),
+
+          h1(7, "Preguntas frecuentes"),
+          bullet([bold("¿Por qué no me llega la notificación de Telegram si veo la alerta en el dashboard? "), run("Verificar que el nivel de la alerta sea igual o mayor a 7 (umbral configurado en la integración).")]),
+          bullet([bold("¿Puedo forzar un nuevo escaneo SCA sin esperar las 12 horas configuradas? "), run("Sí, mediante la API de Wazuh o reiniciando el servicio del agente correspondiente.")]),
+          bullet([bold("¿Qué hago si el certificado del dashboard muestra una advertencia? "), run("Es esperado en este laboratorio (certificado autofirmado); aceptar la excepción solo dentro de la red del laboratorio.")]),
+        ],
+      },
+    ],
+  });
+}
+
+async function main() {
+  const docTec = buildManualTecnico();
+  const docUser = buildManualUsuario();
+  const bufTec = await Packer.toBuffer(docTec);
+  const bufUser = await Packer.toBuffer(docUser);
+  fs.writeFileSync(`${OUT_DIR}/manual_tecnico.docx`, bufTec);
+  fs.writeFileSync(`${OUT_DIR}/manual_usuario.docx`, bufUser);
+  console.log("OK", bufTec.length, bufUser.length);
+}
+main();
