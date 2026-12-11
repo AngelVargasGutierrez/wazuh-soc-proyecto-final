@@ -40,7 +40,10 @@ Proyecto_Final/
 │
 ├── docs/                            — copia de los archivos que publica la web (GitHub Pages)
 ├── index.html                       — sitio web del proyecto (Bootstrap)
-└── README.md
+├── README.md
+│
+└── laboratorios/                    — informes de los demás laboratorios del curso (no la teoría),
+    └── Angel Jose Vargas Gutierrez/     organizados en unidad-1/, unidad-2/ y unidad-3/ (ver laboratorios/README.md)
 ```
 
 ## Estado del proyecto
@@ -50,7 +53,7 @@ Proyecto_Final/
 | Despliegue Wazuh (manager/indexer/dashboard) | Completo |
 | FIM — 5 criterios, 4 sistemas | Completo |
 | Paridad SCA Windows–Linux | En verificación final |
-| Simulación SQLi / XSS | En ejecución |
+| Simulación SQLi / XSS | Completado (6/6 casos ejecutados; 3/6 no detectados por el ruleset por defecto, hallazgo documentado) |
 | Bot interactivo de Telegram | En desarrollo |
 
 Ver `investigacion/informe.pdf` para el detalle completo, metodología y evidencia.

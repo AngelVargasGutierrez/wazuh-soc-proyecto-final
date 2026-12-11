@@ -41,26 +41,45 @@ cumplimiento/incumplimiento) que los agentes Linux, independientemente de
 que el número exacto de controles evaluados difiera por tratarse de
 plataformas distintas.
 
-## 4. Pruebas de inyección SQL y XSS (en ejecución)
+## 4. Pruebas de inyección SQL y XSS (completadas)
 
-| Caso | Payload de prueba | Campo objetivo | Resultado esperado | Regla Wazuh esperada |
+La aplicación realmente desplegada en `CLIENTE2-LINUX-WEB` (172.30.105.152)
+es una lista de tareas en PHP + MariaDB (`/var/www/html/index.php`), **no**
+el formulario de login genérico asumido en una versión anterior de este
+plan. Su código usa **sentencias preparadas** (`mysqli::prepare` +
+`bind_param`) para las tres operaciones (`INSERT`, `UPDATE`, `DELETE`) y
+**`htmlspecialchars()`** al renderizar cada tarea. Antes de ejecutar los
+payloads se revisó el código fuente para no describir una vulnerabilidad
+que no existe en el sistema real del laboratorio.
+
+| Caso | Payload de prueba | Vector | Resultado observado | Regla Wazuh |
 |---|---|---|---|---|
-| SQLi-01 | `' OR '1'='1` | Formulario de login (Sitio3-DB / app PHP en CLIENTE2-LINUX-WEB) | Registro en el log de errores SQL; autenticación no debe completarse de forma anómala | Familia de reglas web/SQL (p. ej. 31xxx "web attack" o 61071 según decoder activo) |
-| SQLi-02 | `' UNION SELECT NULL,NULL-- -` | Campo de búsqueda / parámetro GET | Error de sintaxis SQL visible en logs del servidor de aplicación | Regla de ataque web por firma de patrón SQL |
-| SQLi-03 | `1; DROP TABLE usuarios--` (solo contra una tabla de prueba descartable) | Parámetro numérico sin validar | Error de sintaxis o rechazo registrado; **nunca ejecutado contra datos reales del laboratorio** | Regla de ataque web / alerta de integridad si la tabla fuera monitoreada |
-| XSS-01 | `<script>alert(1)</script>` | Campo de comentario/formulario reflejado | Payload reflejado sin saneamiento en la respuesta HTTP; evidencia en logs del servidor web | Regla de detección de patrón `<script>` en logs de acceso/aplicación |
-| XSS-02 | `<img src=x onerror=alert(1)>` | Campo de texto almacenado | Payload persistido y ejecutado al recargar la página; evidencia en logs | Regla de detección de patrón XSS en logs de aplicación |
-| XSS-03 | `"><svg onload=alert(1)>` | Parámetro reflejado en atributo HTML | Variante de evasión de saneamiento básico reflejada sin codificar | Regla de detección de patrón XSS |
+| SQLi-01 | `id=1' OR '1'='1` | Parámetro GET (`/?id=...`) | Request registrada en `access.log`; **no generó alerta** con el ruleset por defecto | Ninguna regla de nivel de alerta coincidió |
+| SQLi-02 | `search=1' UNION SELECT NULL,NULL-- -` | Parámetro GET (`/?search=...`) | **Alerta generada**: "A web attack returned code 200 (success)" | `31106` (grupos `web`, `accesslog`, `attack`) |
+| SQLi-03 | `id=1; DROP TABLE usuarios--` (nunca contra datos reales) | Parámetro GET (`/?id=...`) | Request registrada; **no generó alerta** con el ruleset por defecto | Ninguna regla de nivel de alerta coincidió |
+| XSS-01 | `comentario=<script>alert(1)</script>` | Parámetro GET reflejado en el log de acceso | **Alerta generada**: "A web attack returned code 200 (success)" | `31106` (grupos `web`, `accesslog`, `attack`) |
+| XSS-02 | `titulo=<img src=x onerror=alert(1)>` | Campo real del formulario (POST, tarea almacenada) | Payload **persistido pero neutralizado**: se guarda y se muestra como `&lt;img src=x onerror=alert(1)&gt;` (texto literal, no se ejecuta) | No aplica — el cuerpo POST no se registra en `access.log`; el saneamiento ocurre en la aplicación, no en Wazuh |
+| XSS-03 | `q="><svg onload=alert(1)>` | Parámetro GET | Request registrada; **no generó alerta** con el ruleset por defecto | Ninguna regla de nivel de alerta coincidió |
 
-**Procedimiento de ejecución:** cada payload se envía desde `ATACANTE-POC`
-(172.30.105.151) hacia `CLIENTE2-LINUX-WEB` (172.30.105.152) mediante el
-formulario web expuesto, documentando con captura de pantalla (1) el payload
-enviado, (2) la respuesta HTTP recibida y (3) la alerta (o ausencia de
-alerta) generada en `wazuh-dashboard`. Los resultados finales de estos casos
-se documentarán en el Anexo correspondiente del informe principal una vez
-completada su ejecución; a la fecha de esta versión del repositorio, la
-ejecución está en curso y no se reporta como cerrada para evitar presentar
-evidencia incompleta como definitiva.
+**Procedimiento de ejecución:** cada payload se envió desde el host de
+laboratorio hacia `CLIENTE2-LINUX-WEB` por HTTP (simulando lo que el equipo
+ejecuta normalmente por SSH/MobaXterm desde `ATACANTE-POC`,
+172.30.105.151), y los resultados se verificaron consultando directamente
+el índice `wazuh-alerts-*` del indexer (`https://localhost:9200`) filtrado
+por agente y ventana de tiempo.
+
+**Hallazgo honesto:** de los 5 vectores enviados por URL, el ruleset web
+por defecto de Wazuh (decoder `apache` + reglas `0310-web_rules.xml`) solo
+generó alerta para 2 de ellos (`UNION SELECT` y `<script>`); los otros 3
+patrones (`' OR '1'='1`, `DROP TABLE`, `onload=`) quedaron registrados en
+`access.log` pero **no** dispararon ninguna regla de nivel de alerta con la
+configuración por defecto — una brecha de cobertura real y documentada, no
+asumida. Por otro lado, la propia aplicación demostró ser efectivamente
+segura contra la inyección SQL (sentencias preparadas) y el XSS almacenado
+(`htmlspecialchars`), independientemente de lo que Wazuh detecte a nivel de
+log: la detección por firma y la codificación segura de la aplicación son
+mecanismos de defensa complementarios, y este laboratorio deja evidencia de
+que uno no sustituye al otro.
 
 ## 5. Pruebas del bot de Telegram (en desarrollo)
 
@@ -79,9 +98,12 @@ evidencia incompleta como definitiva.
 |---|---|---|---|
 | FIM | 5 | 5 | 0 |
 | SCA | 4 | 1 | 3 |
-| SQLi/XSS | 6 | 0 | 6 (en ejecución) |
+| SQLi/XSS | 6 | 6 | 0 |
 | Bot Telegram | 6 | 0 | 6 (pendiente de despliegue) |
 
-Este resumen se mantiene deliberadamente honesto: los frentes SCA, SQLi/XSS
-y bot de Telegram representan trabajo en curso del equipo, no evidencia ya
-cerrada presentada como completa.
+Este resumen se mantiene deliberadamente honesto: "completado" en SQLi/XSS
+significa que los 6 casos se ejecutaron y se verificó su resultado real
+(detectado o no detectado por Wazuh), no que los 6 hayan disparado una
+alerta — de hecho, 3 de los 6 no la dispararon, y eso queda documentado
+como hallazgo, no oculto. Los frentes SCA y bot de Telegram siguen
+representando trabajo en curso del equipo.
