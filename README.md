@@ -3,7 +3,10 @@
 Universidad Privada de Tacna — Escuela Profesional de Ingeniería de Sistemas
 Curso: Seguridad de Tecnologías de Información
 Ciclo académico: 2026-II
-Integrante: Vargas Gutiérrez, Angel José — Código 2020066922
+Integrantes:
+- Vargas Gutiérrez, Angel José — Código 2020066922
+- Anampa Pancca, David Jordan — Código 2022074268
+- Salas Jimenez, Walter Emmanuel — Código 2022073896
 
 Sitio web del proyecto (GitHub Pages): https://angelvargasgutierrez.github.io/wazuh-soc-proyecto-final/
 
