@@ -21,13 +21,18 @@
   conclusiones), incrustando el diagrama de red generado por
   `build_diagram.py`. Requiere `npm install pptxgenjs react-icons react
   react-dom sharp`. Uso: `node build_pptx.js <diagrama_red.png> <salida.pptx>`.
-- `build_manuales.js` (Node.js + librería `docx`) + `upt_logo.png` — genera
-  `manuales/tecnico/manual_tecnico.docx` y `manuales/usuario/manual_usuario.docx`
-  siguiendo la plantilla institucional UPT (carátula con el sello oficial de
-  la universidad, encabezados en color, bloques de código sombreados,
-  recuadros "NOTA" y tablas con encabezado), replicando el formato de los
-  manuales de referencia del curso Construcción de Software II. Uso:
-  `node build_manuales.js upt_logo.png <carpeta_salida>`.
+- `build_manuales.js` (Node.js + librería `docx`) + `upt_logo.png` +
+  `capturas_manual/` — genera `manuales/tecnico/manual_tecnico.docx` y
+  `manuales/usuario/manual_usuario.docx` siguiendo la plantilla institucional
+  UPT (carátula con el sello oficial de la universidad, encabezados en color,
+  bloques de código sombreados, recuadros "NOTA" y tablas con encabezado),
+  replicando el formato de los manuales de referencia del curso Construcción
+  de Software II. El manual de usuario incluye, paso a paso (numeración
+  i/ii/iii), 6 capturas reales del dashboard del laboratorio
+  (`capturas_manual/login.png`, `overview.png`, `agents.png`, `events.png`,
+  `fim.png`, `sca.png`), tomadas sobre SIEM-WAZUH-POC (172.30.105.150) y
+  recortadas para quitar el marco del navegador. Uso:
+  `node build_manuales.js upt_logo.png <carpeta_salida> capturas_manual`.
 
 ## Integración y automatización
 

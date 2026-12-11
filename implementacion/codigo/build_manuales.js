@@ -7,7 +7,18 @@ const {
 
 const LOGO_PATH = process.argv[2];
 const OUT_DIR = process.argv[3]; // directory to write both .docx files into
+const SHOTS_DIR = process.argv[4]; // directory with the dashboard screenshots
 const logoData = fs.readFileSync(LOGO_PATH);
+
+function shot(name, width, caption) {
+  const data = fs.readFileSync(`${SHOTS_DIR}/${name}`);
+  const ratios = { "login.png": 986 / 1923, "overview.png": 982 / 1919, "agents.png": 725 / 1923, "events.png": 988 / 1923, "fim.png": 736 / 1923, "sca.png": 949 / 1923 };
+  const height = Math.round(width * ratios[name]);
+  return [
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 40 }, children: [new ImageRun({ type: "png", data, transformation: { width, height } })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [run(caption, { italics: true, size: 20 })] }),
+  ];
+}
 
 const FONT = "Times New Roman";
 const TEAL = "164756";
@@ -153,8 +164,18 @@ function headerFooter() {
 const PAGE = { size: { width: 11906, height: 16838 }, margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 } };
 
 const numberingConfig = {
-  config: [{ reference: "bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] }],
+  config: [
+    { reference: "bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] },
+    { reference: "romansteps", levels: [{ level: 0, format: LevelFormat.LOWER_ROMAN, text: "%1.", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] },
+  ],
 };
+function step(text, opts = {}) {
+  return new Paragraph({
+    numbering: { reference: "romansteps", level: 0 },
+    spacing: { after: 100 },
+    children: Array.isArray(text) ? text : [run(text, opts)],
+  });
+}
 const stylesConfig = {
   default: {
     heading1: { run: { font: FONT, size: 30, bold: true, color: TEAL }, paragraph: { spacing: { before: 360, after: 160 }, keepNext: true } },
@@ -274,22 +295,30 @@ function buildManualUsuario() {
         properties: { page: PAGE }, ...headerFooter(),
         children: [
           ...indexPage("ÍNDICE", idx),
-          p("Este manual está dirigido al equipo del proyecto y a cualquier usuario que necesite operar el SOC día a día: consultar el estado de los agentes, revisar alertas y entender qué hacer cuando llega una notificación. No requiere conocimiento de la instalación interna del servidor (ver el Manual Técnico de Despliegue para eso)."),
+          p("Este manual está dirigido al equipo del proyecto y a cualquier usuario que necesite operar el SOC día a día: consultar el estado de los agentes, revisar alertas y entender qué hacer cuando llega una notificación. No requiere conocimiento de la instalación interna del servidor (ver el Manual Técnico de Despliegue para eso). Cada paso incluye una captura real tomada sobre el dashboard del laboratorio (servidor SIEM-WAZUH-POC, 172.30.105.150)."),
 
           h1(1, "Acceso al dashboard"),
-          bullet("Abrir https://172.30.105.150 en el navegador (certificado autofirmado: aceptar la excepción de seguridad — esperado en este laboratorio cerrado)."),
-          bullet("Iniciar sesión con el usuario admin y la clave entregada por el administrador del laboratorio."),
-          bullet("En el menú lateral: Security events (alertas), Integrity monitoring (cambios FIM), SCA (configuración de seguridad) y Agents (conectividad)."),
+          step("Abrir https://172.30.105.150 en el navegador. Al ser un certificado autofirmado, Chrome muestra una advertencia de conexión no segura: hacer clic en “Avanzado” y luego en “Continuar a 172.30.105.150 (no seguro)” — es el comportamiento esperado en este laboratorio cerrado, sin acceso a Internet."),
+          ...shot("login.png", 580, "Figura 1. Pantalla de inicio de sesión del dashboard de Wazuh."),
+          step("Iniciar sesión con el usuario admin y la clave entregada por el administrador del laboratorio."),
+          step("Tras iniciar sesión se muestra la vista Overview: resumen de agentes activos, alertas de las últimas 24 horas por severidad, y accesos directos a los módulos de Endpoint Security, Threat Intelligence, Security Operations y Cloud Security."),
+          ...shot("overview.png", 580, "Figura 2. Vista general (Overview) del dashboard tras iniciar sesión."),
+          step("En el menú lateral (icono ≡, esquina superior izquierda) se accede a los módulos: Endpoints (agentes), Threat Hunting (alertas), File Integrity Monitoring (cambios FIM) y Configuration Assessment (SCA)."),
 
           h1(2, "Consultar el estado de los agentes"),
-          p("Desde el dashboard: módulo Agents → lista de las tres máquinas monitoreadas con su estado (Active / Disconnected / Never connected) y la fecha del último keep-alive. Desde el bot de Telegram (una vez desplegado): comando /estado."),
+          step("En el menú lateral, abrir Endpoints. La parte superior resume los agentes por estado (Active / Disconnected / Pending / Never connected), por sistema operativo y por grupo."),
+          step("Más abajo, la tabla Agents lista cada máquina monitoreada con su ID, nombre, dirección IP, sistema operativo y estado de conexión."),
+          ...shot("agents.png", 580, "Figura 3. Módulo Endpoints: los 3 agentes del laboratorio (cliente2-linux-web, cliente3-linux-endpoint y cliente1-win-iis) con su estado."),
           nota("Si un agente aparece como Disconnected, verificar primero que la VM esté encendida y conectada a la red host-only antes de reportarlo como un incidente de seguridad."),
 
           h1(3, "Consultar alertas recientes"),
-          bullet("Dashboard — módulo Security events, con filtros por nivel, agente o rango de fechas."),
-          bullet("Bot de Telegram — comando /alertas (últimas alertas de severidad alta, nivel ≥ 10)."),
-          bullet("Módulo Integrity monitoring — para ver específicamente cambios de archivos."),
-          bullet("Módulo SCA — para ver el detalle de cada control de configuración evaluado."),
+          step("En el menú lateral, abrir Threat Hunting → pestaña Events. Se muestra un histograma de alertas por franja horaria y, debajo, el detalle de cada evento con su descripción, nivel de regla (rule.level) e identificador de regla (rule.id)."),
+          ...shot("events.png", 580, "Figura 4. Módulo Threat Hunting — Events: alertas registradas en las últimas 24 horas (sesiones SSH, sudo, PAM)."),
+          step("Usar el filtro de fecha (“Last 24 hours”, esquina superior derecha) o el campo de búsqueda con sintaxis DQL para acotar por agente, regla o rango de tiempo."),
+          step("Para cambios de integridad de archivos en particular, abrir File Integrity Monitoring → Events."),
+          ...shot("fim.png", 580, "Figura 5. Módulo File Integrity Monitoring — Events: cambios detectados en /etc/resolv.conf en los agentes Linux."),
+          step("Para el detalle de configuración de seguridad evaluada, abrir Configuration Assessment: se lista cada agente, el benchmark CIS aplicado, y el conteo de controles Passed / Failed / Not applicable con el puntaje (Score) resultante."),
+          ...shot("sca.png", 580, "Figura 6. Módulo Configuration Assessment (SCA): benchmark CIS Debian Linux 13 en cliente2-linux-web."),
 
           h1(4, "Recibir notificaciones automáticas"),
           p("No se requiere ninguna acción manual: toda alerta que supere el nivel 7 llega automáticamente al chat de Telegram del equipo (integración custom-telegram), en paralelo a su registro en el dashboard. Este canal es independiente del bot interactivo: sigue funcionando aunque el bot esté detenido o aún no se haya desplegado."),
