@@ -1,19 +1,53 @@
-# Proyecto Final — Unidad III: SOC con Wazuh
+# Proyecto Final — Unidad III: Implementación y Puesta en Producción de un SOC con Wazuh
 
 Universidad Privada de Tacna — Escuela Profesional de Ingeniería de Sistemas
-Curso: Seguridad de Tecnologías de Información (SI-985)
-Autor: Vargas Gutiérrez, Angel José — Código 2020066922
+Curso: Seguridad de Tecnologías de Información
+Ciclo académico: 2026-II
+Integrante: Vargas Gutiérrez, Angel José — Código 2020066922
 
-Sitio publicado vía GitHub Pages: ver configuración de Pages en este repositorio
-(Settings → Pages → Branch: main → Folder: / (root)).
+Sitio web del proyecto (GitHub Pages): https://angelvargasgutierrez.github.io/wazuh-soc-proyecto-final/
 
-## Contenido
+## Estructura del repositorio
 
-- `index.html` — página principal del sitio.
-- `docs/` — informe principal (PDF y Word).
-- `anexos/` — anexos numerados (se añaden conforme se completan).
+```
+Proyecto_Final/
+│
+├── investigacion/
+│   ├── informe.pdf / informe.docx   — informe principal (EPIS, APA7)
+│   ├── articulos/                   — fuentes y artículos revisados
+│   └── matriz_revision.xlsx         — matriz de revisión de literatura
+│
+├── diseno/
+│   ├── arquitectura/                — arquitectura de la solución
+│   ├── diagramas/                   — diagrama de red del laboratorio
+│   ├── requerimientos/              — requerimientos del proyecto
+│   └── plan_pruebas/                — plan de pruebas (FIM, SCA, SQLi/XSS, bot)
+│
+├── implementacion/
+│   ├── codigo/                      — scripts propios (integración Telegram, automatización)
+│   ├── scripts/                     — scripts de despliegue y remediación del servidor
+│   ├── configuraciones/             — fragmentos de configuración (ossec.conf, GRUB)
+│   └── evidencias/                  — capturas de pantalla del despliegue y diagnóstico (48)
+│
+├── manuales/
+│   ├── usuario/                     — manual de usuario
+│   └── tecnico/                     — manual técnico / de despliegue
+│
+├── presentacion/                    — presentación ejecutiva del proyecto
+│
+├── docs/                            — copia de los archivos que publica la web (GitHub Pages)
+├── index.html                       — sitio web del proyecto (Bootstrap)
+└── README.md
+```
 
-## Estado
+## Estado del proyecto
 
-Ver el informe principal para el detalle de avance de cada requerimiento
-(FIM, paridad SCA Windows/Linux, simulación SQLi/XSS, bot de Telegram).
+| Requerimiento | Estado |
+|---|---|
+| Despliegue Wazuh (manager/indexer/dashboard) | Completo |
+| FIM — 5 criterios, 4 sistemas | Completo |
+| Paridad SCA Windows–Linux | En verificación final |
+| Simulación SQLi / XSS | En ejecución |
+| Bot interactivo de Telegram | En desarrollo |
+
+Ver `investigacion/informe.pdf` para el detalle completo, metodología y evidencia.
