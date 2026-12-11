@@ -12,7 +12,7 @@ const logoData = fs.readFileSync(LOGO_PATH);
 
 function shot(name, width, caption) {
   const data = fs.readFileSync(`${SHOTS_DIR}/${name}`);
-  const ratios = { "login.png": 986 / 1923, "overview.png": 982 / 1919, "agents.png": 725 / 1923, "events.png": 988 / 1923, "fim.png": 736 / 1923, "sca.png": 949 / 1923, "telegram_alert.png": 931 / 636 };
+  const ratios = { "login.png": 986 / 1923, "overview.png": 982 / 1919, "agents.png": 725 / 1923, "events.png": 988 / 1923, "fim.png": 736 / 1923, "sca.png": 949 / 1923, "telegram_alert.png": 931 / 636, "telegram_sshd_alert.png": 917 / 556 };
   const height = Math.round(width * ratios[name]);
   return [
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 40 }, children: [new ImageRun({ type: "png", data, transformation: { width, height } })] }),
@@ -363,6 +363,9 @@ function buildManualUsuario() {
           step("Ejemplo real: se modificó /var/www/html/style.css en cliente2-linux-web (agregando una línea, de 1045 a 1077 bytes). En menos de un minuto, Wazuh generó la alerta de nivel 7 (regla 550, “Integrity checksum changed”) y el bot la envió automáticamente al chat de Telegram del equipo."),
           ...shot("telegram_alert.png", 420, "Figura 7. Chat de Telegram recibiendo alertas automáticas del bot “Yes”: cambio real en style.css (1045→1077 bytes) y cambios detectados en /etc/resolv.conf."),
           nota("El segundo tipo de alerta mostrado (/etc/resolv.conf) proviene del escaneo periódico de /etc, no del monitoreo en tiempo real; ese archivo puede regenerarse automáticamente por systemd-resolved, por lo que no todo cambio detectado allí es necesariamente una edición manual."),
+          step("El agente Windows (cliente1-win-iis) también envía sus propias alertas: al reconectarse, Wazuh reenvió el log histórico del servidor OpenSSH de Windows y generó una alerta de nivel 10 (regla 5712, intento de fuerza bruta SSH contra un usuario inexistente), entregada igualmente por Telegram."),
+          ...shot("telegram_sshd_alert.png", 340, "Figura 8. Alerta de nivel 10 (regla 5712) generada a partir del log sshd del agente Windows cliente1-win-iis."),
+          nota("La fecha dentro del log (03 de diciembre) no coincide con la hora de entrega de la alerta (11 de diciembre, 05:21): corresponde a una línea histórica del log de OpenSSH que el agente reenvió recién al reconectarse, no a un ataque ocurrido en ese momento."),
 
           h1(7, "Comandos del bot interactivo de Telegram"),
           table(
